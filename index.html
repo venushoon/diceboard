@@ -217,31 +217,43 @@
         /* 섬 말판(가로 화면): 오른쪽 좁은 자리에 주사위를 두므로 안내 문구를 두 줄로 */
         #center-dice-wrapper.side-dice .dice-instruction { white-space: normal; width: 5.5em; padding: 6px 8px; word-break: keep-all; line-height: 1.25; }
 
-        #dice-container { width: var(--dice); height: var(--dice); perspective: 900px; cursor: pointer; transform-origin: 50% 100%; animation: nudge 3s infinite; }
+        #dice-container { width: var(--dice); height: var(--dice); cursor: pointer; transform-origin: 50% 100%; }
+        #dice-container.waiting { animation: nudge 3s infinite; } /* 누르기를 기다릴 때만 */
         @keyframes nudge { 0%, 76%, 100% { scale: 1; } 84% { scale: 1.08 0.88; } 92% { scale: 0.96 1.06; } }
-        .dice-3d { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transform: translateZ(calc(var(--dice) * -0.5)) rotateX(-15deg) rotateY(-15deg); transition: transform 0.1s; }
+        /* 면마다 원근까지 넣은 변환을 따로 준다. preserve-3d로 묶으면 크롬이 겹친 면을 잘라 그리다가
+           구르는 중에 주사위 밖으로 색 띠를 그린다. 단색인 속을 먼저, 앞을 향한 면을 나중에 그리면 되므로 앞뒤 순서 계산은 필요 없다 */
+        .dice-3d { width: 100%; height: 100%; position: relative; --rx: -15deg; --ry: -15deg; }
+        .dice-face, .dice-core {
+            --lift: 0.5; /* 가운데에서 면까지의 거리(한 변 = 1) */
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; box-sizing: border-box;
+            border-radius: 17%; background-color: var(--team); transition: background-color 0.3s;
+            transform: perspective(900px) translateZ(calc(var(--dice) * -0.5)) rotateX(var(--rx)) rotateY(var(--ry)) var(--side) translateZ(calc(var(--dice) * var(--lift)));
+        }
         .dice-face {
             --pip: radial-gradient(circle, var(--team-ink) 0 60%, transparent 64%);
-            position: absolute; width: var(--dice); height: var(--dice); box-sizing: border-box; font-size: 0;
-            border-radius: 17%; background-color: var(--team); background-repeat: no-repeat; background-size: 23% 23%;
-            box-shadow: inset 0 0 calc(var(--dice) * 0.13) var(--team-edge); transition: background-color 0.3s;
+            -webkit-backface-visibility: hidden; backface-visibility: hidden;
+            font-size: 0; background-repeat: no-repeat; background-size: 23% 23%;
+            box-shadow: inset 0 0 calc(var(--dice) * 0.13) var(--team-edge);
         }
-        /* 둥근 모서리 틈으로 반대쪽 면이 비치지 않게 속을 채우는 작은 정육면체. 면보다 먼저 그려져 눈을 가리지 않는다 */
-        .dice-core { position: absolute; top: 5%; left: 5%; width: 90%; height: 90%; border-radius: 12%; background: var(--team); transition: background-color 0.3s; }
-        .dice-core:nth-child(1) { transform: translateZ(calc(var(--dice) * 0.45)); }
-        .dice-core:nth-child(2) { transform: rotateY(180deg) translateZ(calc(var(--dice) * 0.45)); }
-        .dice-core:nth-child(3) { transform: rotateY(90deg) translateZ(calc(var(--dice) * 0.45)); }
-        .dice-core:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--dice) * 0.45)); }
-        .dice-core:nth-child(5) { transform: rotateX(90deg) translateZ(calc(var(--dice) * 0.45)); }
-        .dice-core:nth-child(6) { transform: rotateX(-90deg) translateZ(calc(var(--dice) * 0.45)); }
-        .front  { transform: rotateY(  0deg) translateZ(calc(var(--dice) * 0.5)); background-image: var(--pip); background-position: 50% 50%; background-size: 32% 32%; }
-        .back   { transform: rotateY(180deg) translateZ(calc(var(--dice) * 0.5)); background-image: var(--pip), var(--pip), var(--pip), var(--pip), var(--pip), var(--pip); background-position: 23% 16%, 23% 50%, 23% 84%, 77% 16%, 77% 50%, 77% 84%; }
-        .right  { transform: rotateY( 90deg) translateZ(calc(var(--dice) * 0.5)); background-image: var(--pip), var(--pip), var(--pip); background-position: 19% 19%, 50% 50%, 81% 81%; }
-        .left   { transform: rotateY(-90deg) translateZ(calc(var(--dice) * 0.5)); background-image: var(--pip), var(--pip), var(--pip), var(--pip); background-position: 21% 21%, 79% 21%, 21% 79%, 79% 79%; }
-        .top    { transform: rotateX( 90deg) translateZ(calc(var(--dice) * 0.5)); background-image: var(--pip), var(--pip); background-position: 22% 78%, 78% 22%; }
-        .bottom { transform: rotateX(-90deg) translateZ(calc(var(--dice) * 0.5)); background-image: var(--pip), var(--pip), var(--pip), var(--pip), var(--pip); background-position: 19% 19%, 81% 19%, 50% 50%, 19% 81%, 81% 81%; }
-        .rolling-fast { animation: rollFast 0.6s linear infinite; }
-        @keyframes rollFast { 0% { transform: translateZ(calc(var(--dice) * -0.5)) rotateX(-15deg) rotateY(-15deg); } 100% { transform: translateZ(calc(var(--dice) * -0.5)) rotateX(345deg) rotateY(705deg); } }
+        /* 둥근 모서리 자리로 배경이 비치지 않게 속을 채우는 정육면체 세 겹 */
+        .dice-core { --lift: 0.33; }
+        .dice-core:nth-child(n+7) { --lift: 0.45; top: 5%; left: 5%; width: 90%; height: 90%; border-radius: 13%; }
+        .dice-core:nth-child(n+13) { --lift: 0.5; top: 0; left: 0; width: 100%; height: 100%; border-radius: 17%; }
+        .dice-core:nth-child(6n+1) { --side: rotateY(0deg); }
+        .dice-core:nth-child(6n+2) { --side: rotateY(180deg); }
+        .dice-core:nth-child(6n+3) { --side: rotateY(90deg); }
+        .dice-core:nth-child(6n+4) { --side: rotateY(-90deg); }
+        .dice-core:nth-child(6n+5) { --side: rotateX(90deg); }
+        .dice-core:nth-child(6n+6) { --side: rotateX(-90deg); }
+        .front  { --side: rotateY(  0deg); background-image: var(--pip); background-position: 50% 50%; background-size: 32% 32%; }
+        .back   { --side: rotateY(180deg); background-image: var(--pip), var(--pip), var(--pip), var(--pip), var(--pip), var(--pip); background-position: 23% 16%, 23% 50%, 23% 84%, 77% 16%, 77% 50%, 77% 84%; }
+        .right  { --side: rotateY( 90deg); background-image: var(--pip), var(--pip), var(--pip); background-position: 19% 19%, 50% 50%, 81% 81%; }
+        .left   { --side: rotateY(-90deg); background-image: var(--pip), var(--pip), var(--pip), var(--pip); background-position: 21% 21%, 79% 21%, 21% 79%, 79% 79%; }
+        .top    { --side: rotateX( 90deg); background-image: var(--pip), var(--pip); background-position: 22% 78%, 78% 22%; }
+        .bottom { --side: rotateX(-90deg); background-image: var(--pip), var(--pip), var(--pip), var(--pip), var(--pip); background-position: 19% 19%, 81% 19%, 50% 50%, 19% 81%, 81% 81%; }
+        .rolling-fast > * { animation: rollFast 0.6s linear infinite; }
+        .settling > * { transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes rollFast { 0% { transform: perspective(900px) translateZ(calc(var(--dice) * -0.5)) rotateX(-15deg) rotateY(-15deg) var(--side) translateZ(calc(var(--dice) * var(--lift))); } 100% { transform: perspective(900px) translateZ(calc(var(--dice) * -0.5)) rotateX(345deg) rotateY(705deg) var(--side) translateZ(calc(var(--dice) * var(--lift))); } }
 
         /* =========================================
            5. 문제 창
@@ -415,7 +427,7 @@
 
         /* 움직임 줄이기: 장식 움직임만 끈다. 남은 시간 막대와 말의 이동은 정보라서 남긴다 */
         @media (prefers-reduced-motion: reduce) {
-            h1 i, #dice-container, .squish, .feedback-slab.pop, #answer-input.need-answer { animation: none; }
+            h1 i, #dice-container.waiting, .squish, .feedback-slab.pop, #answer-input.need-answer { animation: none; }
         }
     </style>
 </head>
@@ -540,7 +552,7 @@
             <div class="dice-instruction clay-box">주사위를 누르세요</div>
             <div id="dice-container" onclick="rollDiceAction()">
                 <div class="dice-3d" id="dice">
-                    <i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i>
+                    <i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i>
                     <!-- 눈은 CSS 배경으로 그리고, 숫자는 읽어 주는 기능을 위해 남겨 둔다 -->
                     <div class="dice-face front">1</div>
                     <div class="dice-face back">6</div>
@@ -826,18 +838,22 @@
         return size;
     }
 
-    const diceTransform = (x, y) => `translateZ(calc(var(--dice) * -0.5)) rotateX(${x}deg) rotateY(${y}deg)`;
+    function turnDice(x, y) {
+        const diceEl = document.getElementById('dice');
+        diceEl.style.setProperty('--rx', `${x}deg`);
+        diceEl.style.setProperty('--ry', `${y}deg`);
+    }
 
     function resetDice() {
         const diceEl = document.getElementById('dice');
         setDiceSize();
         diceEl.className = 'dice-3d';
-        diceEl.style.transition = 'none';
-        diceEl.style.transform = diceTransform(-15, -15);
+        turnDice(-15, -15);
     }
 
     function showDice() {
         document.querySelector('.dice-instruction').style.opacity = '1';
+        document.getElementById('dice-container').classList.add('waiting');
         centerDiceWrapper.style.opacity = '1';
         centerDiceWrapper.style.pointerEvents = 'auto';
     }
@@ -1165,6 +1181,7 @@
         const diceEl = document.getElementById('dice');
         document.querySelector('.dice-instruction').style.opacity = '0';
         
+        document.getElementById('dice-container').classList.remove('waiting');
         diceEl.className = 'dice-3d rolling-fast';
         playRollSound();
 
@@ -1181,8 +1198,8 @@
             
             void diceEl.offsetWidth; 
             
-            diceEl.style.transition = 'transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
-            diceEl.style.transform = diceTransform(finalX, finalY);
+            diceEl.className = 'dice-3d settling';
+            turnDice(finalX, finalY);
             
             later(() => {
                 centerDiceWrapper.style.opacity = '0';
