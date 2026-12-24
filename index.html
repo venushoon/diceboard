@@ -3,550 +3,541 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>말랑말랑 보드게임 (블루마블 프리미엄 V4.6 모바일최적화)</title>
-    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <title>말랑말랑 보드게임</title>
+    <meta name="theme-color" content="#86CFC4">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='11' width='52' height='50' rx='14' fill='%239E2F20'/%3E%3Crect x='6' y='4' width='52' height='50' rx='14' fill='%23D7432F'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='20' cy='17' r='6'/%3E%3Ccircle cx='32' cy='29' r='6'/%3E%3Ccircle cx='44' cy='41' r='6'/%3E%3C/g%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Jua&display=swap" rel="stylesheet">
     <style>
         /* =========================================
-           1. 프리미엄 클레이모피즘 색상 & 6인용 변수
+           1. 찰흙판과 색점토
+           찰흙 조각은 흐린 그림자 대신 아래쪽 두께(--lip)로 입체를 내고, 누르면 납작해진다.
            ========================================= */
         :root {
-            --bg-ocean: #f0fdf4; 
-            --clay-island: #fef08a; 
-            --clay-island-dark: #eab308;
-            --clay-island-light: #fef9c3;
-            
-            --clay-btn: #38bdf8;
-            
-            --clay-p1: #f43f5e; 
-            --clay-p2: #3b82f6; 
-            --clay-p3: #10b981; 
-            --clay-p4: #f59e0b; 
-            --clay-p5: #8b5cf6; 
-            --clay-p6: #ec4899; 
+            --mat: #86CFC4;        /* 찰흙판 */
+            --mat-dent: #76C0B4;   /* 찰흙판의 눌린 자리 */
+            --mat-line: #559F93;
+            --slab: #FEFDF9;       /* 흰 찰흙 */
+            --slab-edge: #BFD0C8;
+            --ink: #143C42;
+            --ink-soft: #456468;
+            --yellow: #F8C338;
+            --yellow-edge: #C58E12;
+            --bad: #B23422;
+            --good: #1F6B3B;
 
-            --clay-modal: #ffffff;
-            --text-color: #1e293b;
+            --lip: 5px;
+            --dice: 120px;         /* 주사위 한 변. setDiceSize()가 화면에 맞춰 바꾼다 */
+            --display: 'Bagel Fat One', 'Jua', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+            --body: 'Jua', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
         }
+        body[data-scene="island"] { --mat: #8CCDF0; --mat-dent: #7ABDE1; --mat-line: #4F93BB; }
 
-        body, html {
+        /* 팀 색: 말, 차례 표시, 주사위, 문제 창이 모두 이 값을 쓴다 */
+        [data-team="1"] { --team: #D7432F; --team-edge: #9E2F20; --team-ink: #ffffff; }
+        [data-team="2"] { --team: #3B78D0; --team-edge: #24539A; --team-ink: #ffffff; }
+        [data-team="3"] { --team: #2C8350; --team-edge: #1B5C35; --team-ink: #ffffff; }
+        [data-team="4"] { --team: #F8C338; --team-edge: #C58E12; --team-ink: #4A3200; }
+        [data-team="5"] { --team: #8556C8; --team-edge: #5C3794; --team-ink: #ffffff; }
+        [data-team="6"] { --team: #F6A3C8; --team-edge: #C8638F; --team-ink: #5A1436; }
+
+        html, body {
             margin: 0; padding: 0; width: 100%; height: 100%;
-            background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%);
-            font-family: 'Jua', sans-serif;
-            color: var(--text-color);
-            touch-action: manipulation;
-            overflow: hidden; 
+            background: var(--mat); color: var(--ink);
+            font-family: var(--body); font-synthesis: none;
+            touch-action: manipulation; overflow: hidden;
         }
-
-        body { user-select: none; -webkit-user-select: none; }
+        body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
         input { user-select: auto; -webkit-user-select: auto; }
+        button, select, input { font-family: inherit; color: inherit; }
+        h1, h2, p { margin: 0; font-weight: normal; }
+        :focus { outline: none; }
+        :focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 
         .no-scrollbar { overflow-y: auto; scrollbar-width: none; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
 
-        /* =========================================
-           2. 향상된 찰흙 질감 공통
-           ========================================= */
         .clay-box {
-            border-radius: 20px;
-            background: var(--clay-btn);
-            box-shadow: 
-                6px 6px 12px rgba(0, 0, 0, 0.1),
-                -6px -6px 12px rgba(255, 255, 255, 0.8),
-                inset 3px 3px 8px rgba(255, 255, 255, 0.5),
-                inset -3px -3px 8px rgba(0, 0, 0, 0.1);
-            color: white;
-            transition: all 0.2s ease;
+            border: none; border-radius: 20px 24px 19px 25px / 24px 19px 25px 20px;
+            background: var(--clay, var(--slab)); color: var(--clay-ink, var(--ink));
+            box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 var(--lip) 0 var(--clay-edge, var(--slab-edge)), 0 calc(var(--lip) + 4px) 8px rgba(20, 60, 66, 0.16);
             text-align: center;
-            border: none; outline: none;
         }
-        .clay-btn-action { cursor: pointer; }
-        .clay-btn-action:hover { filter: brightness(1.05); }
+        .clay-btn-action { cursor: pointer; transition: transform 0.28s cubic-bezier(0.3, 2.2, 0.5, 1), box-shadow 0.12s; }
         .clay-btn-action:active {
-            transform: scale(0.95);
-            box-shadow: 2px 2px 5px rgba(0,0,0,0.1), -2px -2px 5px rgba(255,255,255,0.9), inset 4px 4px 10px rgba(0,0,0,0.15), inset -4px -4px 10px rgba(255,255,255,0.6);
+            transform: translateY(var(--lip)) scale(1.03, 0.94); transition-duration: 0.05s;
+            box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 0 0 var(--clay-edge, var(--slab-edge));
         }
 
         /* =========================================
-           3. 첫 화면 UI
+           2. 첫 화면
            ========================================= */
         #app {
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            height: 100vh; padding: 15px; box-sizing: border-box; position: relative;
+            height: 100vh; height: 100dvh; padding: 15px; box-sizing: border-box; position: relative;
         }
-
-        #admin-btn {
-            position: absolute; top: 15px; right: 15px; font-size: 2rem; cursor: pointer; opacity: 0.6; transition: all 0.3s;
-            background: white; border-radius: 50%; padding: 8px; box-shadow: 2px 2px 8px rgba(0,0,0,0.1); z-index: 100;
-        }
-        #admin-btn:hover { opacity: 1; transform: rotate(45deg); }
-
-        h1 { font-size: 2.2rem; text-shadow: 2px 2px 5px rgba(0,0,0,0.1); margin: 0 0 15px 0; color: #0369a1; text-align: center; }
+        .float-btn { position: fixed; top: 15px; height: 56px; min-width: 56px; padding: 0 10px; font-size: 1.6rem; display: flex; align-items: center; justify-content: center; gap: 8px; z-index: 500; }
+        #home-btn { left: 15px; }
+        #admin-btn { right: 15px; }
+        #admin-btn span { font-size: 1.15rem; padding-right: 6px; }
+        body:not([data-scene="setup"]) #admin-btn span { display: none; }
 
         #setup-screen {
-            background: rgba(255, 255, 255, 0.7); padding: 20px 25px; border-radius: 30px;
-            width: 100%; max-width: 650px; box-shadow: 0 10px 25px rgba(0,0,0,0.08);
-            backdrop-filter: blur(15px); display: flex; flex-direction: column; gap: 12px;
+            width: 100%; max-width: 62em; max-height: 100%; box-sizing: border-box; padding: 0.4em 0.6em 0.8em;
+            font-size: clamp(16px, 0.75vw + 0.75vh, 26px);
+            display: flex; flex-direction: column; gap: 0.7em;
         }
+        /* 화면이 작으면 고르는 부분만 스크롤되고 시작 버튼은 늘 보인다 */
+        .setup-scroll { flex: 0 1 auto; min-height: 0; padding: 0.3em 0.5em 0.8em; margin: 0 -0.5em; display: flex; flex-direction: column; gap: 1.2em; }
+        .setup-scroll > * { flex: none; }
+        /* 흰 찰흙으로 빚어 찰흙판에 붙인 제목 */
+        h1 { font-family: var(--display); font-size: 3.9em; line-height: 1.1; letter-spacing: 0.03em; text-align: center; color: var(--slab); display: flex; justify-content: center; flex-wrap: wrap; column-gap: 0.3em; }
+        h1 span { display: inline-flex; }
+        h1 i { font-style: normal; display: inline-block; transform-origin: 50% 90%; text-shadow: 0 0.03em 0 #2F7F73, 0 0.06em 0 #2F7F73, 0 0.09em 0 #2F7F73; animation: plop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; animation-delay: calc(var(--i) * 60ms); }
+        h1 i:nth-child(odd) { rotate: -3deg; } h1 i:nth-child(even) { rotate: 2.5deg; translate: 0 0.04em; }
+        @keyframes plop { 0% { transform: translateY(-0.5em) scale(0.9, 1.15); opacity: 0; } 55% { transform: translateY(0) scale(1.18, 0.75); opacity: 1; } 100% { transform: none; } }
 
-        .setting-row { display: flex; gap: 10px; justify-content: space-between; }
-        .setting-group { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 1rem; }
-        
-        select {
-            font-family: 'Jua', sans-serif; font-size: 1.1rem; padding: 8px; border-radius: 12px;
-            border: 2px solid transparent; outline: none; background: white; box-shadow: inset 2px 2px 5px rgba(0,0,0,0.05); color: #1e293b; cursor: pointer; width: 100%;
-        }
+        .setup-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2em 2.4em; }
+        .setup-cols section { display: flex; flex-direction: column; gap: 0.6em; min-width: 0; }
+        h2 { font-size: 1.25em; }
+        section > h2:not(:first-child), .pair { margin-top: 0.7em; }
+        .pair { display: grid; grid-template-columns: 3fr 2fr; gap: 1.2em; }
+        .pair > div { min-width: 0; display: flex; flex-direction: column; gap: 0.6em; }
+        .pair .picks { gap: 0.4em; }
+        /* 값은 select가 갖고, 보이는 버튼이 그 값을 바꾼다 */
+        .pick-value { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
-        .char-grid-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .char-select-container { display: flex; gap: 2px; justify-content: space-around; background: white; padding: 5px; border-radius: 12px; box-shadow: inset 2px 2px 5px rgba(0,0,0,0.05);}
-        .char-option { font-size: 1.5rem; padding: 2px 6px; cursor: pointer; border-radius: 10px; transition: all 0.2s; border: 3px solid transparent;}
-        
-        .char-option.selected-1p { border-color: var(--clay-p1); background: #ffe4e6;}
-        .char-option.selected-2p { border-color: var(--clay-p2); background: #dbeafe;}
-        .char-option.selected-3p { border-color: var(--clay-p3); background: #d1fae5;}
-        .char-option.selected-4p { border-color: var(--clay-p4); background: #fef3c7;}
-        .char-option.selected-5p { border-color: var(--clay-p5); background: #ede9fe;}
-        .char-option.selected-6p { border-color: var(--clay-p6); background: #fce7f3;}
+        .picks { display: flex; gap: 0.6em; }
+        .pick { flex: 1; min-width: 0; padding: 0.55em 0.2em; font-size: 1.15em; }
+        .pick[aria-pressed="true"], .board-card[aria-current="true"] { --clay: var(--yellow); --clay-edge: var(--yellow-edge); --clay-ink: #3E2B00; }
 
-        .start-btn { margin-top: 5px; padding: 15px; font-size: 1.5rem; background: #10b981; letter-spacing: 1px;}
+        .teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6em; }
+        .team-slot { display: flex; align-items: center; gap: 0.3em; height: 3.7em; padding: 0 0.5em 0 0.8em; border-radius: 1.4em 1.6em 1.3em 1.7em / 1.6em 1.3em 1.7em 1.4em; background: var(--mat-dent); box-shadow: inset 0 3px 0 rgba(20, 60, 66, 0.14); }
+        .team-name { font-family: var(--display); font-size: 1.2em; flex: none; }
+        .char-select-container { flex: 1; display: flex; justify-content: space-evenly; align-items: center; }
+        .char-option { width: 2.05em; height: 2.05em; padding: 0; border: none; border-radius: 50%; background: transparent; font-size: 1.35em; line-height: 1; cursor: pointer; opacity: 0.75; transition: transform 0.28s cubic-bezier(0.3, 2.2, 0.5, 1); }
+        .char-option:active { transform: scale(1.12, 0.85); }
+        .char-option[class*="selected-"] { opacity: 1; background: var(--team); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 0 0 3px var(--slab), 0 6px 0 var(--team-edge); }
+        .team-slot.off > * { visibility: hidden; }
+
+        .board-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8em; }
+        .board-card { display: flex; flex-direction: column; align-items: stretch; gap: 0.5em; padding: 0.7em; }
+        .board-card > button { border: none; background: none; padding: 0; cursor: pointer; font-size: 1.2em; }
+        .board-card svg { display: block; width: 100%; height: 4.6em; margin-bottom: 0.4em; }
+        .board-card p { font-size: 1em; line-height: 2.1em; }
+        .board-card .picks { gap: 0.35em; }
+        .board-card .pick { --lip: 3px; padding: 0; font-size: 1em; line-height: 2.1em; --clay: var(--slab); --clay-edge: var(--slab-edge); --clay-ink: var(--ink); border-radius: 0.7em 0.8em 0.7em 0.9em; }
+        .board-card:not([aria-current="true"]) .pick { background: #EAF1ED; }
+        .board-card[aria-current="true"] .pick[aria-pressed="true"] { --clay: var(--ink); --clay-edge: #06191C; --clay-ink: #ffffff; }
+
+        .start-btn { --lip: 8px; --clay: #D7432F; --clay-edge: #9E2F20; --clay-ink: #ffffff; flex: none; align-self: center; width: min(100%, 20em); margin: 0 0 8px; padding: 0.45em; font-family: var(--display); font-size: 1.75em; }
 
         /* =========================================
-           4. 게임 보드 & 테마 디자인
+           3. 말판
            ========================================= */
         #game-screen { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; position: relative; }
-
         #turn-indicator {
-            font-size: 1.5rem; padding: 10px 35px; border-radius: 25px; background: white; margin: 15px 0 10px 0;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 10; font-weight: bold; transition: color 0.3s;
+            --lip: 6px; --clay: var(--team); --clay-edge: var(--team-edge); --clay-ink: var(--team-ink);
+            font-family: var(--display); font-size: clamp(1.7rem, 2vw, 2.4rem); line-height: 1.2; padding: 0.2em 1.2em; margin: 2px 0 18px; z-index: 10; transition: background-color 0.3s;
         }
-
-        .board-container { position: relative; width: 100%; max-width: 1800px; flex: 1; min-height: 0; margin-bottom: 20px; } 
+        .board-container { position: relative; width: 100%; max-width: 1800px; flex: 1; min-height: 0; margin-bottom: 6px; }
         #bridges { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
-        
-        /* 테마 1: 지그재그 섬 */
+
+        /* 섬: 다섯 칸마다 색을 달리해 멀리서도 칸을 세기 쉽게 한다 */
         .island {
-            position: absolute; width: 65px; height: 65px; border-radius: 50%; background: var(--clay-island);
-            box-shadow: 4px 4px 10px rgba(234, 179, 8, 0.4), -4px -4px 10px rgba(255, 255, 255, 0.9), inset 3px 3px 8px var(--clay-island-light), inset -3px -3px 8px var(--clay-island-dark);
-            z-index: 2; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #854d0e; font-weight: bold; transform: translate(-50%, -50%);
+            --clay: #FBEBB5; --clay-edge: #CFB163; --lip: calc(var(--isl) * 0.09);
+            position: absolute; width: var(--isl); height: var(--isl); z-index: 2; transform: translate(-50%, -50%);
+            display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: calc(var(--isl) * 0.42);
+            background: var(--clay); color: var(--clay-ink, var(--ink)); border-radius: 46% 54% 52% 48% / 52% 47% 53% 48%;
+            box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 var(--lip) 0 var(--clay-edge);
         }
-        .island.start { background: #6ee7b7; color: #065f46; width: 80px; height: 80px; font-size: 1.7rem;}
-        .island.finish { background: #fca5a5; color: #991b1b; width: 80px; height: 80px; font-size: 1.7rem;}
+        .island:nth-child(3n) { border-radius: 53% 47% 48% 52% / 48% 53% 47% 52%; }
+        .island.five { --clay: var(--yellow); --clay-edge: var(--yellow-edge); --clay-ink: #3E2B00; }
+        .island.start, .island.finish { width: calc(var(--isl) * 1.22); height: calc(var(--isl) * 1.22); font-size: calc(var(--isl) * 0.38); --clay-ink: #ffffff; }
+        .island.start { --clay: #2C8350; --clay-edge: #1B5C35; }
+        .island.finish { --clay: #D7432F; --clay-edge: #9E2F20; }
 
-        /* 테마 2: 블루마블 타일 */
+        /* 블루마블: 변마다 이름표 색이 다르다 */
         .marble-space {
-            position: absolute; border-radius: 12px; background: #ffffff;
-            box-shadow: 4px 4px 8px rgba(0,0,0,0.1), inset 2px 2px 5px rgba(255,255,255,1), inset -2px -2px 5px rgba(0,0,0,0.05);
-            z-index: 2; display: flex; flex-direction: column; transform: translate(-50%, -50%);
-            border: 3px solid #cbd5e1; overflow: hidden; box-sizing: border-box;
+            position: absolute; z-index: 2; transform: translate(-50%, -50%); box-sizing: border-box; overflow: hidden;
+            display: flex; flex-direction: column; background: var(--clay, var(--slab)); color: var(--clay-ink, var(--ink));
+            border-radius: 13px 16px 12px 17px / 16px 12px 17px 13px;
+            box-shadow: 0 var(--tile-lip, 4px) 0 var(--clay-edge, var(--slab-edge));
         }
-        
-        .marble-num {
-            background: #e2e8f0; color: #475569; font-size: var(--num-fs, 0.75rem); padding: 2px 0; text-align: center; 
-            font-weight: 600; width: 100%; border-bottom: 2px solid #cbd5e1; letter-spacing: -0.5px; white-space: nowrap; flex: none;
-        }
-        
+        .marble-space:nth-child(3n) { border-radius: 16px 12px 17px 13px / 13px 17px 12px 16px; }
+        .marble-num { flex: none; width: 100%; padding: 0.18em 0; background: var(--side, transparent); font-size: var(--num-fs, 0.8rem); line-height: 1.25; text-align: center; white-space: nowrap; }
+        .side-b { --side: #FFE08A; } .side-l { --side: #BCE29B; } .side-t { --side: #FFC4AC; } .side-r { --side: #B3D9F7; }
+
         /* 글자 크기와 말줄임은 fitMarbleText()가 칸 크기에 맞춰 정한다 */
-        .marble-q {
-            flex: 1; min-height: 0; padding: 3px 5px; box-sizing: border-box; overflow: hidden;
-            display: flex; align-items: center; justify-content: center;
-        }
-        .marble-q-text {
-            width: 100%; line-height: 1.25; color: #1e293b; text-align: center; font-weight: bold;
-            font-family: 'Malgun Gothic', 'Jua', sans-serif;
-            word-break: keep-all; overflow-wrap: break-word;
-            overflow: hidden;
-        }
+        .marble-q { flex: 1; min-height: 0; padding: 3px 5px; box-sizing: border-box; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        .marble-q-text { width: 100%; line-height: 1.25; text-align: center; word-break: keep-all; overflow-wrap: break-word; overflow: hidden; }
 
-        .marble-space.special-0 { border-color: #10b981; background: #d1fae5; }
-        .marble-space.special-0 .marble-num { background: #10b981; color: white; border-bottom: none;}
-        
-        .marble-space.special-9 { border-color: #64748b; background: #f1f5f9; }
-        .marble-space.special-9 .marble-num { background: #64748b; color: white; border-bottom: none;}
-        
-        .marble-space.special-14 { border-color: #8b5cf6; background: #ede9fe; }
-        .marble-space.special-14 .marble-num { background: #8b5cf6; color: white; border-bottom: none;}
-        
-        .marble-space.special-23 { border-color: #ef4444; background: #fee2e2; }
-        .marble-space.special-23 .marble-num { background: #ef4444; color: white; border-bottom: none;}
+        .special-0 { --clay: #2C8350; --clay-edge: #1B5C35; --clay-ink: #ffffff; }
+        .special-9 { --clay: #F3D38A; --clay-edge: #BE9845; }
+        .special-14 { --clay: #8556C8; --clay-edge: #5C3794; --clay-ink: #ffffff; }
+        .special-23 { --clay: #D7432F; --clay-edge: #9E2F20; --clay-ink: #ffffff; }
+        .marble-space[class*="special-"] .marble-num { padding-top: 0.45em; }
 
+        /* 가운데 눌린 자리: 주사위가 놓이는 곳 */
         .marble-center-logo {
-            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            width: 60%; height: 50%; background: rgba(255,255,255,0.3); border-radius: 40px;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            box-shadow: inset 8px 8px 20px rgba(0,0,0,0.05), inset -8px -8px 20px rgba(255,255,255,0.8);
-            pointer-events: none; z-index: 0; box-sizing: border-box;
+            position: absolute; z-index: 0; pointer-events: none; box-sizing: border-box; padding-top: 0.55em; overflow: hidden;
+            background: var(--mat-dent); border-radius: 34px 40px 32px 42px / 40px 32px 42px 34px;
+            box-shadow: inset 0 6px 0 rgba(20, 60, 66, 0.13), inset 0 -4px 0 rgba(255, 255, 255, 0.22);
+            font-family: var(--display); line-height: 1.1; text-align: center; color: var(--mat-line); text-shadow: 0 2px 0 rgba(255, 255, 255, 0.3);
         }
-        .marble-center-logo span {
-            font-size: 4rem; color: rgba(2, 132, 199, 0.15); text-align: center; font-weight: bold;
-            text-shadow: 2px 2px 5px rgba(255,255,255,0.9), -1px -1px 3px rgba(0,0,0,0.05); line-height: 1.2;
-            margin-top: -60px; 
-        }
-        
-        /* 토큰 시인성 극대화 */
+
+        /* 말: 크기(--half)는 generateBoard()가 칸 크기에 맞춰 정한다 */
         .player-token {
-            --half: 20px;
-            position: absolute; width: calc(var(--half) * 2); height: calc(var(--half) * 2); border-radius: 50%; z-index: 10;
-            margin: calc(var(--half) * -1) 0 0 calc(var(--half) * -1);
-            transition: left 0.4s ease, top 0.4s ease, transform 0.3s; pointer-events: none;
-            display: flex; align-items: center; justify-content: center; font-size: 1.6rem;
-            border: 3px solid rgba(255, 255, 255, 0.9); box-sizing: border-box;
-            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.4), inset 2px 2px 5px rgba(255,255,255,0.4);
+            position: absolute; width: calc(var(--half) * 2); height: calc(var(--half) * 2); z-index: 10; pointer-events: none;
+            margin: calc(var(--half) * -1) 0 0 calc(var(--half) * -1); box-sizing: border-box;
+            display: flex; align-items: center; justify-content: center; font-size: calc(var(--half) * 1.15); line-height: 1;
+            background: var(--team); border: calc(var(--half) * 0.14) solid var(--slab); border-radius: 50%;
+            box-shadow: 0 calc(var(--half) * 0.16) 0 var(--team-edge), 0 calc(var(--half) * 0.34) 5px rgba(20, 60, 66, 0.35);
+            transition: left 0.4s ease, top 0.4s ease, transform 0.3s;
         }
-        #player1 { background: var(--clay-p1); } #player2 { background: var(--clay-p2); }
-        #player3 { background: var(--clay-p3); } #player4 { background: var(--clay-p4); }
-        #player5 { background: var(--clay-p5); } #player6 { background: var(--clay-p6); }
-        
         .jump-anim { animation: jumpArc 0.4s ease-in-out forwards; z-index: 100 !important; }
         /* transform은 자리 잡기에 쓰이므로 여기서 건드리지 않는다(건드리면 옆으로 튄다) */
-        @keyframes jumpArc { 0%, 100% { margin-top: calc(var(--half) * -1); scale: 1; } 50% { margin-top: calc(var(--half) * -1 - 35px); scale: 1.3; } }
-
-        .float-btn { position: fixed; width: 50px; height: 50px; border-radius: 50%; font-size: 1.5rem; display: flex; align-items: center; justify-content: center; z-index: 500; box-shadow: 2px 2px 6px rgba(0,0,0,0.15); }
-        #home-btn { top: 15px; left: 15px; background: #cbd5e1; }
+        @keyframes jumpArc { 0%, 100% { margin-top: calc(var(--half) * -1); scale: 1; } 50% { margin-top: calc(var(--half) * -2.7); scale: 1.3; } }
+        /* 말이 내려앉은 칸이 말랑하게 눌린다 */
+        .squish { animation: squish 0.4s ease-out 0.28s; }
+        @keyframes squish { 0%, 100% { scale: 1; } 35% { scale: 1.07 0.88; } 70% { scale: 0.98 1.04; } }
 
         /* =========================================
-           5. 중앙 3D 주사위
+           4. 찰흙 주사위: 차례인 팀의 색이 된다
            ========================================= */
-        #center-dice-wrapper {
-            position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%);
-            display: flex; flex-direction: column; align-items: center; z-index: 150; transition: opacity 0.4s ease, transform 0.4s ease;
-        }
-        .dice-instruction {
-            background: rgba(255,255,255,0.9); padding: 8px 25px; border-radius: 20px; font-size: 1.3rem; color: #1e293b; margin-bottom: 20px; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.1); animation: floatText 2s infinite ease-in-out;
-        }
+        #center-dice-wrapper { position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; z-index: 150; transition: opacity 0.4s ease; }
+        .dice-instruction { --lip: 3px; padding: 6px 18px; margin-bottom: calc(var(--dice) * 0.2); font-size: clamp(1.2rem, 1.3vw, 1.6rem); white-space: nowrap; }
         /* 섬 말판(가로 화면): 오른쪽 좁은 자리에 주사위를 두므로 안내 문구를 두 줄로 */
-        #center-dice-wrapper.side-dice .dice-instruction { width: 6em; padding: 8px 10px; text-align: center; word-break: keep-all; line-height: 1.25; }
-        @keyframes floatText { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        #center-dice-wrapper.side-dice .dice-instruction { white-space: normal; width: 5.5em; padding: 6px 8px; word-break: keep-all; line-height: 1.25; }
 
-        #dice-container { width: 110px; height: 110px; perspective: 800px; cursor: pointer; }
-        .dice-3d {
-            width: 100%; height: 100%; position: relative; transform-style: preserve-3d;
-            transform: translateZ(-55px) rotateX(-15deg) rotateY(-15deg); transition: transform 0.1s;
-        }
-        #dice-container:active .dice-3d { transform: translateZ(-55px) rotateX(-15deg) rotateY(-15deg) scale(0.9); }
-        
+        #dice-container { width: var(--dice); height: var(--dice); perspective: 900px; cursor: pointer; transform-origin: 50% 100%; animation: nudge 3s infinite; }
+        @keyframes nudge { 0%, 76%, 100% { scale: 1; } 84% { scale: 1.08 0.88; } 92% { scale: 0.96 1.06; } }
+        .dice-3d { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transform: translateZ(calc(var(--dice) * -0.5)) rotateX(-15deg) rotateY(-15deg); transition: transform 0.1s; }
         .dice-face {
-            position: absolute; width: 110px; height: 110px; background: white; border: 4px solid #f8fafc;
-            border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 4rem; font-weight: bold; color: #1e293b; box-shadow: inset 0 0 15px rgba(0,0,0,0.1), 0 0 10px rgba(0,0,0,0.15);
+            --pip: radial-gradient(circle, var(--team-ink) 0 60%, transparent 64%);
+            position: absolute; width: var(--dice); height: var(--dice); box-sizing: border-box; font-size: 0;
+            border-radius: 17%; background-color: var(--team); background-repeat: no-repeat; background-size: 23% 23%;
+            box-shadow: inset 0 0 calc(var(--dice) * 0.13) var(--team-edge); transition: background-color 0.3s;
         }
-        .dice-face u { text-decoration-thickness: 4px; text-underline-offset: 6px; text-decoration-color: #ef4444; }
-        
-        .front  { transform: rotateY(  0deg) translateZ(55px); } .back   { transform: rotateY(180deg) translateZ(55px); }
-        .right  { transform: rotateY( 90deg) translateZ(55px); } .left   { transform: rotateY(-90deg) translateZ(55px); }
-        .top    { transform: rotateX( 90deg) translateZ(55px); } .bottom { transform: rotateX(-90deg) translateZ(55px); }
-        
+        /* 둥근 모서리 틈으로 반대쪽 면이 비치지 않게 속을 채우는 작은 정육면체. 면보다 먼저 그려져 눈을 가리지 않는다 */
+        .dice-core { position: absolute; top: 5%; left: 5%; width: 90%; height: 90%; border-radius: 12%; background: var(--team); transition: background-color 0.3s; }
+        .dice-core:nth-child(1) { transform: translateZ(calc(var(--dice) * 0.45)); }
+        .dice-core:nth-child(2) { transform: rotateY(180deg) translateZ(calc(var(--dice) * 0.45)); }
+        .dice-core:nth-child(3) { transform: rotateY(90deg) translateZ(calc(var(--dice) * 0.45)); }
+        .dice-core:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--dice) * 0.45)); }
+        .dice-core:nth-child(5) { transform: rotateX(90deg) translateZ(calc(var(--dice) * 0.45)); }
+        .dice-core:nth-child(6) { transform: rotateX(-90deg) translateZ(calc(var(--dice) * 0.45)); }
+        .front  { transform: rotateY(  0deg) translateZ(calc(var(--dice) * 0.5)); background-image: var(--pip); background-position: 50% 50%; background-size: 32% 32%; }
+        .back   { transform: rotateY(180deg) translateZ(calc(var(--dice) * 0.5)); background-image: var(--pip), var(--pip), var(--pip), var(--pip), var(--pip), var(--pip); background-position: 23% 16%, 23% 50%, 23% 84%, 77% 16%, 77% 50%, 77% 84%; }
+        .right  { transform: rotateY( 90deg) translateZ(calc(var(--dice) * 0.5)); background-image: var(--pip), var(--pip), var(--pip); background-position: 19% 19%, 50% 50%, 81% 81%; }
+        .left   { transform: rotateY(-90deg) translateZ(calc(var(--dice) * 0.5)); background-image: var(--pip), var(--pip), var(--pip), var(--pip); background-position: 21% 21%, 79% 21%, 21% 79%, 79% 79%; }
+        .top    { transform: rotateX( 90deg) translateZ(calc(var(--dice) * 0.5)); background-image: var(--pip), var(--pip); background-position: 22% 78%, 78% 22%; }
+        .bottom { transform: rotateX(-90deg) translateZ(calc(var(--dice) * 0.5)); background-image: var(--pip), var(--pip), var(--pip), var(--pip), var(--pip); background-position: 19% 19%, 81% 19%, 50% 50%, 19% 81%, 81% 81%; }
         .rolling-fast { animation: rollFast 0.6s linear infinite; }
-        @keyframes rollFast { 
-            0% { transform: translateZ(-55px) rotateX(-15deg) rotateY(-15deg); } 
-            100% { transform: translateZ(-55px) rotateX(345deg) rotateY(705deg); } 
-        }
+        @keyframes rollFast { 0% { transform: translateZ(calc(var(--dice) * -0.5)) rotateX(-15deg) rotateY(-15deg); } 100% { transform: translateZ(calc(var(--dice) * -0.5)) rotateX(345deg) rotateY(705deg); } }
 
         /* =========================================
-           6. 문제 모달 UI (팝업 텍스트 줄바꿈 완벽 최적화)
+           5. 문제 창
            ========================================= */
-        .modal-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75);
-            backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 1000;
-        }
-        .clay-modal-box {
-            background: #ffffff; width: 90%; max-width: 450px; border-radius: 30px; padding: 25px;
-            border: 4px solid #f8fafc;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.3), inset 3px 3px 15px rgba(255,255,255,1); 
-            text-align: center; display: flex; flex-direction: column; align-items: center;
-        }
+        .modal-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(14, 44, 49, 0.62); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .clay-modal-box { --lip: 9px; width: 90%; padding: 24px; background: var(--slab); border-radius: 30px 36px 28px 38px / 36px 28px 38px 30px; box-shadow: 0 var(--lip) 0 var(--slab-edge); text-align: center; display: flex; flex-direction: column; align-items: center; }
 
         /* 문제가 길어도 확인 버튼은 늘 화면 안에 있고, 문제 글만 스크롤된다 */
-        #question-modal .clay-modal-box { box-sizing: border-box; max-width: 508px; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow-y: auto; }
+        #question-modal .clay-modal-box { box-sizing: border-box; max-width: 520px; max-height: calc(100vh - 30px); max-height: calc(100dvh - 30px); overflow-y: auto; box-shadow: 0 var(--lip) 0 var(--team-edge); border-top: 12px solid var(--team); }
         #question-modal .clay-modal-box > * { flex: none; }
-
-        #timer-bar-container { width: 100%; height: 12px; background: #e2e8f0; border-radius: 6px; margin-bottom: 15px; overflow: hidden; display: none; }
-        #timer-bar { width: 100%; height: 100%; background: #f43f5e; transition: width 1s linear; }
-
-        /* [핵심 수정] 팝업창 내 문제 텍스트 무조건 예쁘게 줄바꿈 */
-        #question-text { 
-            font-size: 1.7rem; 
-            margin-bottom: 20px; 
-            color: #0f172a; 
-            word-break: keep-all;       /* 낱말 중간에서 끊지 않기 */
-            white-space: pre-wrap;      /* 엔터키 및 자연스러운 줄바꿈 보존 */
-            overflow-wrap: anywhere;    /* 띄어쓰기 없는 긴 텍스트는 강제 줄바꿈 */
-            line-height: 1.4;           /* 가독성 높은 줄간격 */
-            font-weight: bold;
-            width: 100%;
-            padding: 0 10px;
-            box-sizing: border-box;
-        }
-        
+        .q-head { display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 16px; }
+        #question-team { flex: none; font-family: var(--display); font-size: 1.5rem; line-height: 1.2; }
+        #timer-bar-container { flex: 1; height: 16px; background: #DCE7E2; border-radius: 8px; overflow: hidden; display: none; }
+        #timer-bar { width: 100%; height: 100%; background: var(--team); border-radius: 8px; }
+        #question-text { width: 100%; box-sizing: border-box; padding: 0 8px; margin-bottom: 20px; font-size: 1.9rem; line-height: 1.4; word-break: keep-all; white-space: pre-wrap; overflow-wrap: anywhere; }
         #question-modal #question-text { flex: 0 1 auto; min-height: 1.5em; overflow-y: auto; }
-        
-        #normal-input-area { display: flex; flex-direction: column; align-items: center; width: 100%; }
-        .input-wrapper { display: flex; justify-content: center; width: 100%; margin-bottom: 15px; }
-        #answer-input {
-            width: 100%; max-width: 280px; height: 50px; border-radius: 15px; background: #f8fafc;
-            box-shadow: inset 3px 3px 6px rgba(0,0,0,0.1), inset -3px -3px 6px #fff; font-size: 1.6rem; text-align: center; color: #1e293b; border: 2px solid transparent; outline: none; font-family: 'Jua'; box-sizing: border-box; font-weight: bold;
-        }
-        #answer-input.need-answer { border-color: #ef4444; background: #fef2f2; animation: needAnswer 0.3s; }
-        #answer-input.need-answer::placeholder { color: #dc2626; }
+
+        #normal-input-area { --pad: 300px; display: flex; flex-direction: column; align-items: center; width: 100%; }
+        .input-wrapper { display: flex; justify-content: center; width: 100%; margin-bottom: 14px; }
+        #answer-input { width: 100%; max-width: var(--pad); height: 54px; box-sizing: border-box; border: 3px solid transparent; border-radius: 16px; background: #E6EFEB; box-shadow: inset 0 3px 0 rgba(20, 60, 66, 0.12); font-size: 1.7rem; text-align: center; }
+        #answer-input::placeholder { color: #55706F; font-size: 1.3rem; }
+        #answer-input:focus { border-color: var(--ink); outline: none; }
+        #answer-input.need-answer { border-color: var(--bad); background: #FCE9E5; animation: needAnswer 0.3s; }
+        #answer-input.need-answer::placeholder { color: var(--bad); }
         @keyframes needAnswer { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-        #answer-input:focus { border: 2px solid #38bdf8; background: #ffffff; }
 
-        .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 280px; margin: 0 auto 20px auto; }
-        .num-btn {
-            padding: 12px 0; font-size: 1.5rem; background: #e2e8f0; border-radius: 12px; color: #1e293b; font-weight: bold; box-shadow: 3px 3px 6px rgba(148, 163, 184, 0.4), -3px -3px 6px #ffffff, inset 1px 1px 3px rgba(255,255,255,0.8); transition: all 0.1s;
-        }
-        .num-btn:active { background: #3b82f6; color: white; transform: scale(0.92); box-shadow: inset 3px 3px 8px rgba(0,0,0,0.3); }
-        .num-btn.delete { background: #fca5a5; color: white;} .num-btn.delete:active { background: #ef4444; }
-        .num-btn.clear { background: #cbd5e1; } .num-btn.clear:active { background: #94a3b8; }
-
-        .btn-group-row { display: flex; gap: 10px; width: 100%; max-width: 280px; }
-        .submit-btn { flex: 1.5; padding: 15px; font-size: 1.4rem; background: #3b82f6; }
-        .pass-btn { flex: 1; padding: 15px; font-size: 1.4rem; background: #94a3b8; color: white; }
-        #open-ended-btn { display: none; width: 100%; padding: 15px; font-size: 1.5rem; background: #8b5cf6; margin-top: 10px; }
+        .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; width: 100%; max-width: var(--pad); margin-bottom: 20px; }
+        .num-btn { --lip: 4px; padding: 10px 0; font-size: 1.7rem; line-height: 1.2; border-radius: 14px 16px 13px 17px / 16px 13px 17px 14px; background: #F3F7F4; }
+        .num-btn.delete, .num-btn.clear { --clay-edge: #A9BFB6; background: #D3E2DB; }
+        .btn-group-row { display: flex; gap: 10px; width: 100%; max-width: var(--pad); padding-bottom: 6px; }
+        .submit-btn, .pass-btn { padding: 12px 8px; font-size: 1.5rem; }
+        .submit-btn, #open-ended-btn { --clay: var(--team); --clay-edge: var(--team-edge); --clay-ink: var(--team-ink); }
+        .submit-btn { flex: 1.5; }
+        .pass-btn { flex: 1; --clay: #D3E2DB; --clay-edge: #A9BFB6; }
+        #open-ended-btn { display: none; width: 100%; max-width: 360px; padding: 14px; margin-bottom: 6px; font-size: 1.6rem; }
 
         /* =========================================
-           7. 교사 대시보드
+           6. 문제 내기
            ========================================= */
-        #admin-modal .clay-modal-box { width: 95%; max-width: 650px; height: 85vh; max-height: 700px; padding: 20px; }
-        .admin-header h2 { margin: 0 0 5px 0; color: #0369a1; font-size: 1.6rem; }
-        .admin-header p { margin: 0 0 10px 0; font-size: 0.95rem; color: #475569; background:#f1f5f9; padding:8px; border-radius: 10px; line-height: 1.3;}
-        .admin-header .warn { color:#ef4444; font-size: 0.85rem; display: block; margin-top: 5px; }
+        #admin-modal { z-index: 2000; }
+        #admin-modal .clay-modal-box { box-sizing: border-box; width: 95%; max-width: 720px; height: 88vh; height: 88dvh; max-height: 780px; padding: 22px; }
+        .admin-header { width: 100%; text-align: left; margin-bottom: 12px; }
+        .admin-header h2 { font-family: var(--display); font-size: 1.9rem; margin: 0 0 4px; }
+        .admin-header p { font-size: 1rem; line-height: 1.45; color: var(--ink-soft); word-break: keep-all; }
+        .admin-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+        #admin-q-visible-wrapper { display: inline-flex; align-items: center; gap: 8px; }
+        #sel-q-visible, #toggle-answers { height: 40px; padding: 0 12px; border: none; border-radius: 12px; background: #DCE7E2; font-size: 1rem; cursor: pointer; }
+        #toggle-answers { margin-left: auto; }
+        #toggle-answers[hidden] { display: none; }
 
-        .q-list { flex: 1; overflow-y: auto; width: 100%; text-align: left; margin-bottom: 15px; padding-right: 5px; display: flex; flex-direction: column; gap: 10px; }
-        .q-item { background: #ffffff; padding: 10px; border-radius: 12px; border: 2px solid #e2e8f0; display: flex; align-items: center; gap: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
-        .q-item-inputs { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        .q-list { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; padding: 2px; margin-bottom: 14px; text-align: left; display: flex; flex-direction: column; gap: 10px; }
+        .q-item { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 16px; background: #E9F1ED; border: 3px solid transparent; }
+        .q-item-inputs { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
         .q-item-row { display: flex; gap: 6px; }
-        
-        .space-input { width: 45px !important; flex: 0 0 45px; text-align: center; color: #b45309; font-weight: bold; background: #fef3c7 !important; border-color: #fde68a !important; font-size: 1.1rem !important; padding: 8px 4px !important; }
-        .q-item input { width: 100%; padding: 8px 10px; font-family: 'Jua'; font-size: 1rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; box-sizing: border-box; }
-        .q-item input:focus { border-color: #38bdf8; background: #fff;}
-        .q-item.q-error { border-color: #ef4444; background: #fef2f2; }
-        .q-item-msg { color: #dc2626; font-size: 0.95rem; }
+        .q-item input { width: 100%; min-width: 0; height: 42px; padding: 0 12px; box-sizing: border-box; border: 2px solid transparent; border-radius: 10px; background: var(--slab); font-size: 1.05rem; }
+        .q-item input::placeholder { color: #5B7675; }
+        .q-item input:focus { border-color: var(--ink); outline: none; }
+        .q-item .space-input { flex: 0 0 54px; width: 54px; padding: 0 2px; text-align: center; background: #FFE08A; font-size: 1.2rem; appearance: textfield; -moz-appearance: textfield; }
+        .space-input::-webkit-inner-spin-button { display: none; }
+        .q-item.q-error { border-color: var(--bad); background: #FCE9E5; }
+        .q-item-msg { color: var(--bad); font-size: 1rem; }
         .q-item-msg:empty { display: none; }
         /* 정답 가림막: 입력값은 그대로 두고 화면에서만 가린다 */
         .a-wrap { position: relative; }
         .a-wrap.covered .a-input { visibility: hidden; }
-        .a-cover { display: none; position: absolute; top: 4px; right: 4px; bottom: 4px; padding: 0 12px; border: none; border-radius: 6px; background: #e2e8f0; color: #334155; font-family: inherit; font-size: 0.95rem; cursor: pointer; }
+        .a-cover { display: none; position: absolute; top: 5px; right: 5px; bottom: 5px; padding: 0 12px; border: none; border-radius: 8px; background: #DCE7E2; font-size: 0.95rem; cursor: pointer; }
         .a-wrap.has-answer .a-cover { display: block; }
-        .a-wrap.covered .a-cover { inset: 0; width: 100%; border-radius: 8px; }
-        #toggle-answers { border: none; border-radius: 10px; padding: 8px 14px; margin: 10px 0 0 6px; background: #e2e8f0; color: #334155; font-family: inherit; font-size: 1rem; cursor: pointer; }
-        #toggle-answers[hidden] { display: none; }
-        .delete-btn { background: #ef4444; width: 40px; height: 40px; border-radius: 10px; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; padding: 0; }
+        .a-wrap.has-answer .a-input { padding-right: 76px; }
+        .a-wrap.covered .a-cover { top: 0; right: 0; bottom: 0; left: 0; width: 100%; border-radius: 10px; background: var(--mat); font-size: 1.05rem; }
+        .delete-btn { --lip: 3px; flex: none; width: 44px; height: 44px; padding: 0; font-size: 1.2rem; border-radius: 13px; }
 
-        .admin-controls { display: flex; gap: 10px; width: 100%; justify-content: center; }
-        .admin-controls .clay-box { flex: 1; max-width: 100px; padding: 10px 0; font-size: 1.1rem; word-break: keep-all; }
-        .btn-add { background: #8b5cf6; } .btn-save { background: #10b981; } .btn-close { background: #64748b; } .btn-clear { background: #f87171; }
-
-        #feedback-overlay { position: fixed; top:0; left:0; width:100%; height:100%; display:none; justify-content:center; align-items:center; z-index: 2000; font-size: 6rem; font-weight: bold; pointer-events: none; text-align: center; flex-direction: column;}
-        .correct-text { color: #10b981; text-shadow: 0 0 30px white, 2px 2px 5px rgba(0,0,0,0.2); }
-        .wrong-text { color: #ef4444; text-shadow: 0 0 30px white, 2px 2px 5px rgba(0,0,0,0.2); }
-        .rank-text { color: #f59e0b; font-size: 4rem; text-shadow: 0 0 20px white; margin-top: 10px;}
-        @keyframes popIn { 0% { transform: scale(0.3); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
-        .animate-pop { animation: popIn 0.5s ease-out forwards; }
+        .admin-controls { display: flex; gap: 10px; width: 100%; padding-bottom: 5px; }
+        .admin-controls .clay-box { flex: 1; padding: 10px 4px; font-size: 1.15rem; word-break: keep-all; background: var(--clay, #F3F7F4); }
+        .btn-clear { --clay-ink: var(--bad); }
+        .btn-save { --clay: var(--yellow); --clay-edge: var(--yellow-edge); --clay-ink: #3E2B00; }
 
         /* =========================================
-           8. 스마트폰/소형 화면 최적화 (Mobile Responsive)
+           7. 결과 알림
+           ========================================= */
+        #feedback-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: none; justify-content: center; align-items: center; z-index: 2000; pointer-events: none; }
+        .feedback-slab { --lip: 12px; max-width: 92vw; box-sizing: border-box; padding: 0.35em 0.7em 0.4em; font-family: var(--display); font-size: clamp(2.3rem, 7vw, 6rem); line-height: 1.2; word-break: keep-all; border-radius: 0.5em 0.6em 0.45em 0.65em / 0.6em 0.45em 0.65em 0.5em; }
+        .correct-text { color: var(--good); }
+        .wrong-text { color: var(--bad); }
+        .rank-text { font-size: 0.6em; }
+        @keyframes popIn { 0% { transform: scale(0.4); opacity: 0; } 50% { transform: scale(1.12, 0.86); opacity: 1; } 75% { transform: scale(0.96, 1.05); } 100% { transform: none; } }
+        .feedback-slab.pop { animation: popIn 0.45s ease-out; }
+
+        /* =========================================
+           8. 화면 크기별
            ========================================= */
         @media (max-width: 800px), (max-height: 600px) {
-            h1 { font-size: 1.6rem; margin-bottom: 10px; }
-            #setup-screen { padding: 15px; width: 95%; }
-            .setting-group label { font-size: 0.9rem; }
-            select { font-size: 0.95rem; padding: 6px; }
-            .char-option { font-size: 1.2rem; padding: 2px; }
-            .start-btn { font-size: 1.2rem; padding: 10px; }
-            
-            #turn-indicator { font-size: 1.1rem; padding: 5px 20px; margin: 5px 0; }
-            
-            /* Island mode */
-            .island { width: 45px; height: 45px; font-size: 1.1rem; }
-            .island.start, .island.finish { width: 55px; height: 55px; font-size: 1.2rem; }
-            
-            /* Marble mode */
-            .marble-num { padding: 0; border-bottom-width: 1px; }
-            .marble-space { border-width: 2px; border-radius: 8px; }
+            .float-btn { top: 10px; height: 42px; min-width: 42px; padding: 0 6px; font-size: 1.2rem; }
+            #home-btn { left: 10px; } #admin-btn { right: 10px; }
+            #admin-btn span { font-size: 1rem; }
+            #app { padding: 10px; }
+            #turn-indicator { --lip: 4px; font-size: 1.35rem; margin: 0 0 12px; }
+            .marble-space { border-radius: 8px 10px 7px 11px / 10px 7px 11px 8px; }
+            .marble-num { padding: 0; }
+            .marble-space[class*="special-"] .marble-num { padding-top: 2px; }
             .marble-q { padding: 1px 2px; }
             .marble-q-text { line-height: 1.15; }
-            .marble-center-logo span { font-size: 2.2rem; margin-top: -45px; }
-            
-            /* Tokens */
-            .player-token { --half: 13px; font-size: 1.1rem; border-width: 2px; }
-            
-            /* Dice */
-            #dice-container { width: 70px; height: 70px; }
-            .dice-face { width: 70px; height: 70px; font-size: 2.5rem; border-radius: 12px; }
-            .front  { transform: rotateY(  0deg) translateZ(35px); } .back   { transform: rotateY(180deg) translateZ(35px); }
-            .right  { transform: rotateY( 90deg) translateZ(35px); } .left   { transform: rotateY(-90deg) translateZ(35px); }
-            .top    { transform: rotateX( 90deg) translateZ(35px); } .bottom { transform: rotateX(-90deg) translateZ(35px); }
-            .dice-3d { transform: translateZ(-35px) rotateX(-15deg) rotateY(-15deg); }
-            #dice-container:active .dice-3d { transform: translateZ(-35px) rotateX(-15deg) rotateY(-15deg) scale(0.9); }
-            .dice-instruction { font-size: 1rem; padding: 5px 15px; margin-bottom: 10px; }
-            @keyframes rollFast { 
-                0% { transform: translateZ(-35px) rotateX(-15deg) rotateY(-15deg); } 
-                100% { transform: translateZ(-35px) rotateX(345deg) rotateY(705deg); } 
-            }
+            .marble-center-logo { border-radius: 20px; }
+            .dice-instruction { font-size: 1.05rem; padding: 4px 12px; margin-bottom: 10px; }
 
-            /* Buttons */
-            .float-btn { width: 40px; height: 40px; font-size: 1.2rem; }
-            #home-btn { top: 10px; left: 10px; }
-            #admin-btn { top: 10px; right: 10px; font-size: 1.5rem; width: 40px; height: 40px;}
-            
-            /* Modal */
-            .clay-modal-box { padding: 15px; width: 95%; }
-            #question-text { font-size: 1.3rem; margin-bottom: 15px; }
-            #answer-input { height: 40px; font-size: 1.3rem; }
-            .num-btn { padding: 8px 0; font-size: 1.2rem; }
-            .submit-btn, .pass-btn { padding: 10px; font-size: 1.1rem; }
-            #open-ended-btn { padding: 10px; font-size: 1.2rem; }
+            .clay-modal-box { --lip: 6px; padding: 14px; width: 95%; }
+            #question-modal .clay-modal-box { border-top-width: 8px; }
+            .q-head { margin-bottom: 8px; }
+            #question-team { font-size: 1.25rem; }
+            #question-text { font-size: 1.4rem; margin-bottom: 12px; }
+            #answer-input { height: 44px; font-size: 1.4rem; }
+            .num-btn { padding: 7px 0; font-size: 1.35rem; }
+            .submit-btn, .pass-btn { padding: 9px 6px; font-size: 1.2rem; }
+            #open-ended-btn { padding: 10px; font-size: 1.3rem; }
+            #admin-modal .clay-modal-box { padding: 14px; height: calc(100dvh - 24px); }
+            .admin-header h2 { font-size: 1.5rem; }
+            .admin-header p { font-size: 0.9rem; }
+            .admin-controls { gap: 7px; }
+            .admin-controls .clay-box { font-size: 1rem; }
+        }
+
+        @media (max-width: 800px) {
+            .setup-cols { grid-template-columns: minmax(0, 1fr); }
+            #setup-screen { max-width: 34em; }
+            h1 { padding-top: 44px; }
+        }
+        @media (max-width: 800px), (max-height: 600px) {
+            h1 { font-size: 2.5em; }
+            .start-btn { --lip: 5px; width: min(100%, 14em); padding: 0.35em; font-size: 1.5em; }
+        }
+        @media (max-width: 480px) {
+            .teams { gap: 0.5em; }
+            .team-slot { padding: 0 0.2em 0 0.55em; gap: 0.1em; }
+            .team-name { font-size: 1em; }
+            .char-option { width: 1.8em; height: 1.8em; font-size: 1.25em; }
         }
 
         /* 가로로 든 스마트폰: 문제는 왼쪽, 숫자판은 오른쪽 */
         @media (max-height: 480px) and (orientation: landscape) {
-            #question-modal .clay-modal-box { max-width: 760px; padding: 10px 15px; display: grid; grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: auto minmax(0, 1fr); column-gap: 15px; align-items: center; }
-            #timer-bar-container { grid-column: 1 / -1; grid-row: 1; margin-bottom: 8px; }
+            #question-modal .clay-modal-box { max-width: 760px; padding: 8px 15px 10px; display: grid; grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: auto minmax(0, 1fr); column-gap: 15px; align-items: center; }
+            .q-head { grid-column: 1 / -1; grid-row: 1; margin-bottom: 6px; }
             #question-modal #question-text { grid-column: 1; grid-row: 2; margin: 0; max-height: 100%; }
-            #normal-input-area, #open-ended-btn { grid-column: 2; grid-row: 2; margin: 0; }
-            .input-wrapper { margin-bottom: 8px; }
-            .numpad { gap: 7px; margin-bottom: 8px; }
-            .num-btn { padding: 6px 0; }
-            .start-btn { position: sticky; bottom: 0; z-index: 1; flex: none; }
+            #normal-input-area, #open-ended-btn { --pad: 280px; grid-column: 2; grid-row: 2; margin: 0; }
+            #answer-input { height: 38px; }
+            .input-wrapper { margin-bottom: 7px; }
+            .numpad { gap: 8px 7px; margin-bottom: 11px; }
+            .num-btn { padding: 3px 0; }
+            .submit-btn, .pass-btn { padding: 6px; }
+            #admin-modal .admin-header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 6px; }
+            #admin-modal .admin-header p { display: none; }
+            .admin-tools { flex: 1; margin: 0; }
+            .admin-header h2 { margin: 0; }
+            .q-list { margin-bottom: 8px; }
+            .admin-controls .clay-box { padding: 6px 4px; }
         }
 
         /* 전자칠판: 뒷자리에서도 읽히도록 문제 창을 크게 */
         @media (min-width: 1600px) and (min-height: 850px) {
-            #question-modal .clay-modal-box { max-width: 760px; }
-            #question-text { font-size: 2.5rem; }
-            #answer-input, .numpad, .btn-group-row { max-width: 380px; }
-            #answer-input { height: 64px; font-size: 2rem; }
-            .num-btn { font-size: 2rem; }
+            .float-btn { height: 68px; min-width: 68px; font-size: 2rem; }
+            #admin-btn span { font-size: 1.5rem; }
+            #question-modal .clay-modal-box { max-width: 860px; padding: 30px; }
+            #question-team { font-size: 2.2rem; }
+            #timer-bar-container { height: 24px; border-radius: 12px; }
+            #question-text { font-size: 3rem; }
+            #normal-input-area { --pad: 420px; }
+            #answer-input { height: 70px; font-size: 2.3rem; }
+            #answer-input::placeholder { font-size: 1.7rem; }
+            .num-btn { font-size: 2.2rem; }
+            .submit-btn, .pass-btn { font-size: 2rem; }
+            #open-ended-btn { max-width: 480px; font-size: 2.2rem; }
         }
 
+        /* 움직임 줄이기: 장식 움직임만 끈다. 남은 시간 막대와 말의 이동은 정보라서 남긴다 */
+        @media (prefers-reduced-motion: reduce) {
+            h1 i, #dice-container, .squish, .feedback-slab.pop, #answer-input.need-answer { animation: none; }
+        }
     </style>
 </head>
-<body class="no-scrollbar">
+<body class="no-scrollbar" data-scene="setup" data-team="1">
 
 <div id="app">
-    <button type="button" id="admin-btn" class="clay-btn-action clay-box" style="background: white; border:none;" onclick="openAdmin()">⚙️</button>
-    <button type="button" id="home-btn" class="clay-box clay-btn-action float-btn" onclick="goHome()" style="display:none; border:none;">🏠</button>
+    <button type="button" id="admin-btn" class="clay-box clay-btn-action float-btn" onclick="openAdmin()" aria-label="문제 내기">⚙️<span>문제 내기</span></button>
+    <button type="button" id="home-btn" class="clay-box clay-btn-action float-btn" onclick="goHome()" style="display:none;" aria-label="첫 화면으로">🏠</button>
 
-    <div id="setup-screen" class="no-scrollbar">
-        <h1>✨ 말랑말랑 보드게임</h1>
-        
-        <div class="setting-row">
-            <div class="setting-group">
-                <label>참여 인원:</label>
-                <select id="sel-players" onchange="updateCharSelectUI()">
-                    <option value="1">1인 (개인전)</option>
-                    <option value="2" selected>2인 (대결)</option>
-                    <option value="3">3인 (모둠전)</option>
-                    <option value="4">4인 (모둠전)</option>
-                    <option value="5">5인 (모둠전)</option>
-                    <option value="6">6인 (모둠전)</option>
+    <div id="setup-screen">
+        <div class="setup-scroll no-scrollbar">
+        <h1 aria-label="말랑말랑 보드게임"><span aria-hidden="true"><i style="--i:0">말</i><i style="--i:1">랑</i><i style="--i:2">말</i><i style="--i:3">랑</i></span><span aria-hidden="true"><i style="--i:4">보</i><i style="--i:5">드</i><i style="--i:6">게</i><i style="--i:7">임</i></span></h1>
+
+        <div class="setup-cols">
+            <section>
+                <h2>몇 팀이 하나요?</h2>
+                <select id="sel-players" class="pick-value" tabindex="-1" aria-hidden="true" onchange="updateCharSelectUI()">
+                    <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option>
                 </select>
-            </div>
-            <div class="setting-group">
-                <label>말판 테마 (NEW):</label>
-                <select id="sel-theme" onchange="updateThemeUI()">
-                    <option value="island">자연의 섬 (지그재그)</option>
-                    <option value="marble" selected>블루마블 (사각 28칸)</option>
+                <div class="picks" data-for="sel-players" role="group" aria-label="팀 수">
+                    <button type="button" class="clay-box clay-btn-action pick" data-pick="1">1</button>
+                    <button type="button" class="clay-box clay-btn-action pick" data-pick="2">2</button>
+                    <button type="button" class="clay-box clay-btn-action pick" data-pick="3">3</button>
+                    <button type="button" class="clay-box clay-btn-action pick" data-pick="4">4</button>
+                    <button type="button" class="clay-box clay-btn-action pick" data-pick="5">5</button>
+                    <button type="button" class="clay-box clay-btn-action pick" data-pick="6">6</button>
+                </div>
+
+                <h2>말을 고르세요</h2>
+                <div class="teams">
+                    <div class="team-slot" id="grp-p1" data-team="1"><span class="team-name">1P</span><div class="char-select-container" id="p1-chars">
+                        <button type="button" class="char-option selected-1p" onclick="selectChar(1, '🐰')">🐰</button><button type="button" class="char-option" onclick="selectChar(1, '🐶')">🐶</button><button type="button" class="char-option" onclick="selectChar(1, '🦊')">🦊</button>
+                    </div></div>
+                    <div class="team-slot" id="grp-p2" data-team="2"><span class="team-name">2P</span><div class="char-select-container" id="p2-chars">
+                        <button type="button" class="char-option" onclick="selectChar(2, '🐢')">🐢</button><button type="button" class="char-option selected-2p" onclick="selectChar(2, '🐱')">🐱</button><button type="button" class="char-option" onclick="selectChar(2, '🐻')">🐻</button>
+                    </div></div>
+                    <div class="team-slot" id="grp-p3" data-team="3"><span class="team-name">3P</span><div class="char-select-container" id="p3-chars">
+                        <button type="button" class="char-option selected-3p" onclick="selectChar(3, '🐼')">🐼</button><button type="button" class="char-option" onclick="selectChar(3, '🐨')">🐨</button>
+                    </div></div>
+                    <div class="team-slot" id="grp-p4" data-team="4"><span class="team-name">4P</span><div class="char-select-container" id="p4-chars">
+                        <button type="button" class="char-option selected-4p" onclick="selectChar(4, '🐸')">🐸</button><button type="button" class="char-option" onclick="selectChar(4, '🐵')">🐵</button>
+                    </div></div>
+                    <div class="team-slot" id="grp-p5" data-team="5"><span class="team-name">5P</span><div class="char-select-container" id="p5-chars">
+                        <button type="button" class="char-option selected-5p" onclick="selectChar(5, '🐷')">🐷</button><button type="button" class="char-option" onclick="selectChar(5, '🐭')">🐭</button>
+                    </div></div>
+                    <div class="team-slot" id="grp-p6" data-team="6"><span class="team-name">6P</span><div class="char-select-container" id="p6-chars">
+                        <button type="button" class="char-option selected-6p" onclick="selectChar(6, '🦄')">🦄</button><button type="button" class="char-option" onclick="selectChar(6, '🦁')">🦁</button>
+                    </div></div>
+                </div>
+            </section>
+
+            <section>
+                <h2>어떤 말판으로 할까요?</h2>
+                <select id="sel-theme" class="pick-value" tabindex="-1" aria-hidden="true" onchange="updateThemeUI()">
+                    <option value="island">자연의 섬</option><option value="marble" selected>블루마블</option>
                 </select>
-            </div>
-        </div>
-
-        <div class="char-grid-row">
-            <div class="setting-group" id="grp-p1">
-                <label>1P:</label>
-                <div class="char-select-container" id="p1-chars">
-                    <div class="char-option selected-1p" onclick="selectChar(1, '🐰')">🐰</div>
-                    <div class="char-option" onclick="selectChar(1, '🐶')">🐶</div>
-                    <div class="char-option" onclick="selectChar(1, '🦊')">🦊</div>
-                </div>
-            </div>
-            <div class="setting-group" id="grp-p2">
-                <label>2P:</label>
-                <div class="char-select-container" id="p2-chars">
-                    <div class="char-option" onclick="selectChar(2, '🐢')">🐢</div>
-                    <div class="char-option selected-2p" onclick="selectChar(2, '🐱')">🐱</div>
-                    <div class="char-option" onclick="selectChar(2, '🐻')">🐻</div>
-                </div>
-            </div>
-        </div>
-        <div class="char-grid-row" id="row-34" style="display: none;">
-            <div class="setting-group" id="grp-p3">
-                <label>3P:</label>
-                <div class="char-select-container" id="p3-chars">
-                    <div class="char-option selected-3p" onclick="selectChar(3, '🐼')">🐼</div>
-                    <div class="char-option" onclick="selectChar(3, '🐨')">🐨</div>
-                </div>
-            </div>
-            <div class="setting-group" id="grp-p4">
-                <label>4P:</label>
-                <div class="char-select-container" id="p4-chars">
-                    <div class="char-option selected-4p" onclick="selectChar(4, '🐸')">🐸</div>
-                    <div class="char-option" onclick="selectChar(4, '🐵')">🐵</div>
-                </div>
-            </div>
-        </div>
-        <div class="char-grid-row" id="row-56" style="display: none;">
-            <div class="setting-group" id="grp-p5">
-                <label>5P:</label>
-                <div class="char-select-container" id="p5-chars">
-                    <div class="char-option selected-5p" onclick="selectChar(5, '🐷')">🐷</div>
-                    <div class="char-option" onclick="selectChar(5, '🐭')">🐭</div>
-                </div>
-            </div>
-            <div class="setting-group" id="grp-p6">
-                <label>6P:</label>
-                <div class="char-select-container" id="p6-chars">
-                    <div class="char-option selected-6p" onclick="selectChar(6, '🦄')">🦄</div>
-                    <div class="char-option" onclick="selectChar(6, '🦁')">🦁</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="setting-row">
-            <div class="setting-group" id="grp-board-size">
-                <label>섬 말판 개수:</label>
-                <select id="sel-board-size">
-                    <option value="15" selected>15칸 (빠르게)</option>
-                    <option value="20">20칸 (보통)</option>
-                    <option value="30">30칸 (길게)</option>
+                <select id="sel-board-size" class="pick-value" tabindex="-1" aria-hidden="true">
+                    <option value="15" selected>15칸</option><option value="20">20칸</option><option value="30">30칸</option>
                 </select>
-            </div>
-            <div class="setting-group">
-                <label>사운드 & 시간:</label>
-                <div style="display:flex; gap:5px;">
-                    <select id="sel-sound" style="flex:1;">
-                        <option value="on" selected>켜기🔊</option>
-                        <option value="off">끄기🔇</option>
-                    </select>
-                    <select id="sel-timer" style="flex:1;">
-                        <option value="0">무제한</option>
-                        <option value="15">15초</option>
-                        <option value="30" selected>30초</option>
-                    </select>
+                <div class="board-cards" data-for="sel-theme" role="group" aria-label="말판">
+                    <div class="board-card clay-box">
+                        <button type="button" data-pick="marble">
+                            <svg viewBox="0 0 120 72" aria-hidden="true"><rect x="7" y="7" width="106" height="58" fill="none" stroke="#86CFC4" stroke-width="11" stroke-dasharray="9.6 2.1"/><rect x="0" y="0" width="15" height="14" rx="4" fill="#8556C8"/><rect x="105" y="0" width="15" height="14" rx="4" fill="#D7432F"/><rect x="0" y="58" width="15" height="14" rx="4" fill="#C99A3A"/><rect x="105" y="58" width="15" height="14" rx="4" fill="#2C8350"/><rect x="50" y="26" width="20" height="20" rx="5" fill="#D7432F"/><circle cx="60" cy="36" r="3.4" fill="#fff"/></svg>
+                            블루마블
+                        </button>
+                        <p>한 바퀴 28칸</p>
+                    </div>
+                    <div class="board-card clay-box">
+                        <button type="button" data-pick="island">
+                            <svg viewBox="0 0 120 72" aria-hidden="true"><path d="M12 13H108V36H12V59H104" fill="none" stroke="#5FB3DD" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 11.5"/><circle cx="12" cy="13" r="10" fill="#2C8350"/><circle cx="108" cy="59" r="10" fill="#D7432F"/></svg>
+                            자연의 섬
+                        </button>
+                        <div class="picks" id="grp-board-size" data-for="sel-board-size" role="group" aria-label="섬 말판 길이">
+                            <button type="button" class="clay-box clay-btn-action pick" data-pick="15">15칸</button>
+                            <button type="button" class="clay-box clay-btn-action pick" data-pick="20">20칸</button>
+                            <button type="button" class="clay-box clay-btn-action pick" data-pick="30">30칸</button>
+                        </div>
+                    </div>
                 </div>
-            </div>
+
+                <div class="pair"><div>
+                <h2>문제 푸는 시간</h2>
+                <select id="sel-timer" class="pick-value" tabindex="-1" aria-hidden="true">
+                    <option value="0">무제한</option><option value="15">15초</option><option value="30" selected>30초</option>
+                </select>
+                <div class="picks" data-for="sel-timer" role="group" aria-label="문제 푸는 시간">
+                    <button type="button" class="clay-box clay-btn-action pick" data-pick="15">15초</button>
+                    <button type="button" class="clay-box clay-btn-action pick" data-pick="30">30초</button>
+                    <button type="button" class="clay-box clay-btn-action pick" data-pick="0">무제한</button>
+                </div>
+                </div><div>
+                <h2>소리</h2>
+                <select id="sel-sound" class="pick-value" tabindex="-1" aria-hidden="true">
+                    <option value="on" selected>켜기</option><option value="off">끄기</option>
+                </select>
+                <div class="picks" data-for="sel-sound" role="group" aria-label="소리">
+                    <button type="button" class="clay-box clay-btn-action pick" data-pick="on">켜기</button>
+                    <button type="button" class="clay-box clay-btn-action pick" data-pick="off">끄기</button>
+                </div>
+                </div></div>
+            </section>
+        </div>
         </div>
 
-        <button type="button" class="clay-box clay-btn-action start-btn" onclick="startGame()">🚀 모험 시작하기!</button>
+        <button type="button" class="clay-box clay-btn-action start-btn" onclick="startGame()">모험 시작하기</button>
     </div>
 
     <div id="game-screen">
-        <div id="turn-indicator">🔴 1P 차례입니다!</div>
+        <div id="turn-indicator" class="clay-box">1P 차례</div>
         <div class="board-container" id="board-container">
-            <svg id="bridges"></svg>
+            <svg id="bridges" aria-hidden="true"></svg>
             <div id="islands-wrapper"></div>
-            <div id="player1" class="player-token">🐰</div>
-            <div id="player2" class="player-token" style="display:none;">🐱</div>
-            <div id="player3" class="player-token" style="display:none;">🐼</div>
-            <div id="player4" class="player-token" style="display:none;">🐸</div>
-            <div id="player5" class="player-token" style="display:none;">🐷</div>
-            <div id="player6" class="player-token" style="display:none;">🦄</div>
+            <div id="player1" class="player-token" data-team="1">🐰</div>
+            <div id="player2" class="player-token" data-team="2" style="display:none;">🐱</div>
+            <div id="player3" class="player-token" data-team="3" style="display:none;">🐼</div>
+            <div id="player4" class="player-token" data-team="4" style="display:none;">🐸</div>
+            <div id="player5" class="player-token" data-team="5" style="display:none;">🐷</div>
+            <div id="player6" class="player-token" data-team="6" style="display:none;">🦄</div>
         </div>
 
         <div id="center-dice-wrapper">
-            <div class="dice-instruction">👇 터치해서 굴리세요!</div>
+            <div class="dice-instruction clay-box">주사위를 누르세요</div>
             <div id="dice-container" onclick="rollDiceAction()">
                 <div class="dice-3d" id="dice">
+                    <i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i><i class="dice-core"></i>
+                    <!-- 눈은 CSS 배경으로 그리고, 숫자는 읽어 주는 기능을 위해 남겨 둔다 -->
                     <div class="dice-face front">1</div>
-                    <div class="dice-face back"><u>6</u></div>
+                    <div class="dice-face back">6</div>
                     <div class="dice-face right">3</div>
                     <div class="dice-face left">4</div>
                     <div class="dice-face top">2</div>
@@ -559,7 +550,10 @@
 
 <div id="question-modal" class="modal-overlay">
     <div class="clay-modal-box">
-        <div id="timer-bar-container"><div id="timer-bar"></div></div>
+        <div class="q-head">
+            <div id="question-team"></div>
+            <div id="timer-bar-container"><div id="timer-bar"></div></div>
+        </div>
         <div id="question-text">문제</div>
         
         <div id="normal-input-area">
@@ -576,52 +570,54 @@
                 <button type="button" class="clay-box clay-btn-action num-btn" onclick="inputNumpad('7')">7</button>
                 <button type="button" class="clay-box clay-btn-action num-btn" onclick="inputNumpad('8')">8</button>
                 <button type="button" class="clay-box clay-btn-action num-btn" onclick="inputNumpad('9')">9</button>
-                <button type="button" class="clay-box clay-btn-action num-btn clear" onclick="clearNumpad()">C</button>
+                <button type="button" class="clay-box clay-btn-action num-btn clear" onclick="clearNumpad()" aria-label="모두 지우기">C</button>
                 <button type="button" class="clay-box clay-btn-action num-btn" onclick="inputNumpad('0')">0</button>
-                <button type="button" class="clay-box clay-btn-action num-btn delete" onclick="deleteNumpad()">⌫</button>
+                <button type="button" class="clay-box clay-btn-action num-btn delete" onclick="deleteNumpad()" aria-label="한 글자 지우기">⌫</button>
             </div>
             
             <div class="btn-group-row">
-                <button type="button" class="clay-box clay-btn-action pass-btn" onclick="passQuestion()">패스 🥲</button>
+                <button type="button" class="clay-box clay-btn-action pass-btn" onclick="passQuestion()">패스</button>
                 <button type="button" class="clay-box clay-btn-action submit-btn" onclick="checkAnswer()">확인</button>
             </div>
         </div>
 
-        <button type="button" id="open-ended-btn" class="clay-box clay-btn-action" onclick="passOpenEnded()">🗣️ 발표 완료 (넘어가기)</button>
+        <button type="button" id="open-ended-btn" class="clay-box clay-btn-action" onclick="passOpenEnded()">🗣️ 발표 완료</button>
     </div>
 </div>
 
-<div id="admin-modal" class="modal-overlay" style="z-index:2000;">
+<div id="admin-modal" class="modal-overlay">
     <div class="clay-modal-box">
         <div class="admin-header">
-            <h2>⚙️ 문제 출제 대시보드</h2>
-            <p>💡 <b>칸 번호</b> 지정. (미지정 칸은 수학 문제 출제)<br>
-            <span class="warn">*블루마블 모드는 0(출발), 9(무인도), 14(장기자랑), 23(처음으로) 고정</span></p>
-            
-            <div id="admin-q-visible-wrapper" style="margin-top: 10px; background: #e0f2fe; padding: 8px 15px; border-radius: 12px; display: inline-flex; align-items: center; gap: 10px; border: 1px solid #bae6fd;">
-                <label style="font-size: 1rem; font-weight: bold; color: #0369a1; margin: 0;">블루마블 말판 문제 표시:</label>
-                <select id="sel-q-visible" style="font-family: 'Jua'; font-size: 1rem; padding: 4px 8px; border-radius: 8px; border: 1px solid #7dd3fc; outline: none; cursor: pointer; color: #1e293b;">
-                    <option value="show" selected>그대로 보이기</option>
-                    <option value="hide">❓ 기호로 감추기</option>
-                </select>
+            <h2>문제 내기</h2>
+            <p>문제를 넣을 칸 번호를 적으세요. 비워 둔 칸에는 덧셈 문제가 나옵니다. 블루마블의 9번(무인도), 14번(장기자랑), 23번(처음으로)에는 문제가 나오지 않습니다.</p>
+            <div class="admin-tools">
+                <div id="admin-q-visible-wrapper">
+                    <label for="sel-q-visible">말판에 문제</label>
+                    <select id="sel-q-visible">
+                        <option value="show" selected>보이기</option>
+                        <option value="hide">❓로 감추기</option>
+                    </select>
+                </div>
+                <button type="button" id="toggle-answers" onclick="toggleAllAnswers()" hidden>정답 모두 보기</button>
             </div>
-            <button type="button" id="toggle-answers" onclick="toggleAllAnswers()" hidden>정답 모두 보기</button>
         </div>
         
         <div class="q-list no-scrollbar" id="admin-q-list"></div>
 
         <div class="admin-controls">
-            <button type="button" class="clay-box clay-btn-action btn-add" onclick="addQuestionField()">+ 1개 추가</button>
+            <button type="button" class="clay-box clay-btn-action btn-add" onclick="addQuestionField()">문제 추가</button>
             <button type="button" class="clay-box clay-btn-action btn-clear" onclick="clearQuestionFields()">모두 비우기</button>
-            <button type="button" class="clay-box clay-btn-action btn-save" onclick="saveAdmin()">저장</button>
             <button type="button" class="clay-box clay-btn-action btn-close" onclick="askCloseAdmin()">닫기</button>
+            <button type="button" class="clay-box clay-btn-action btn-save" onclick="saveAdmin()">저장</button>
         </div>
     </div>
 </div>
 
 <div id="feedback-overlay">
-    <div id="feedback-text"></div>
-    <div id="feedback-rank" class="rank-text"></div>
+    <div id="feedback-slab" class="feedback-slab clay-box">
+        <div id="feedback-text"></div>
+        <div id="feedback-rank" class="rank-text"></div>
+    </div>
 </div>
 
 <script>
@@ -686,12 +682,12 @@
     let currentRank = 1;
 
     let players = [
-        { el: document.getElementById('player1'), pos: 0, prevPos: 0, color: '#be123c', name: '1P', char: '🐰', finished: false, rank: 0, skipTurn: 0 },
-        { el: document.getElementById('player2'), pos: 0, prevPos: 0, color: '#1d4ed8', name: '2P', char: '🐱', finished: false, rank: 0, skipTurn: 0 },
-        { el: document.getElementById('player3'), pos: 0, prevPos: 0, color: '#047857', name: '3P', char: '🐼', finished: false, rank: 0, skipTurn: 0 },
-        { el: document.getElementById('player4'), pos: 0, prevPos: 0, color: '#b45309', name: '4P', char: '🐸', finished: false, rank: 0, skipTurn: 0 },
-        { el: document.getElementById('player5'), pos: 0, prevPos: 0, color: '#6d28d9', name: '5P', char: '🐷', finished: false, rank: 0, skipTurn: 0 },
-        { el: document.getElementById('player6'), pos: 0, prevPos: 0, color: '#be185d', name: '6P', char: '🦄', finished: false, rank: 0, skipTurn: 0 }
+        { el: document.getElementById('player1'), pos: 0, prevPos: 0, name: '1P', char: '🐰', finished: false, rank: 0, skipTurn: 0 },
+        { el: document.getElementById('player2'), pos: 0, prevPos: 0, name: '2P', char: '🐱', finished: false, rank: 0, skipTurn: 0 },
+        { el: document.getElementById('player3'), pos: 0, prevPos: 0, name: '3P', char: '🐼', finished: false, rank: 0, skipTurn: 0 },
+        { el: document.getElementById('player4'), pos: 0, prevPos: 0, name: '4P', char: '🐸', finished: false, rank: 0, skipTurn: 0 },
+        { el: document.getElementById('player5'), pos: 0, prevPos: 0, name: '5P', char: '🐷', finished: false, rank: 0, skipTurn: 0 },
+        { el: document.getElementById('player6'), pos: 0, prevPos: 0, name: '6P', char: '🦄', finished: false, rank: 0, skipTurn: 0 }
     ];
     let currentPlayerIdx = 0;
     
@@ -752,28 +748,43 @@
     const answerInput = document.getElementById('answer-input');
     const timerBar = document.getElementById('timer-bar');
 
-    /* UI 업데이트 */
-    function updateThemeUI() {
-        const theme = document.getElementById('sel-theme').value;
-        const grpBoardSize = document.getElementById('grp-board-size');
-        if(theme === 'marble') {
-            grpBoardSize.style.opacity = '0.5';
-            grpBoardSize.style.pointerEvents = 'none';
-        } else {
-            grpBoardSize.style.opacity = '1';
-            grpBoardSize.style.pointerEvents = 'auto';
-        }
+    /* 첫 화면: 보이는 버튼이 숨은 select의 값을 바꾼다 */
+    function syncPicks() {
+        document.querySelectorAll('[data-for]').forEach(group => {
+            const value = document.getElementById(group.dataset.for).value;
+            group.querySelectorAll('[data-pick]').forEach(btn => {
+                if (btn.closest('[data-for]') !== group) return;
+                btn.setAttribute('aria-pressed', btn.dataset.pick === value);
+                const card = btn.closest('.board-card');
+                if (card && group.dataset.for === 'sel-theme') card.setAttribute('aria-current', btn.dataset.pick === value);
+            });
+        });
     }
-    updateThemeUI(); 
+
+    function setPick(selectId, value) {
+        const select = document.getElementById(selectId);
+        select.value = value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    setupScreen.addEventListener('click', event => {
+        const card = event.target.closest('.board-card');
+        const btn = event.target.closest('[data-pick]') || (card && card.querySelector('[data-pick]'));
+        if (!btn) return;
+        const selectId = btn.closest('[data-for]').dataset.for;
+        setPick(selectId, btn.dataset.pick);
+        if (selectId === 'sel-board-size') setPick('sel-theme', 'island'); // 섬 길이를 고르면 섬 말판이 된다
+    });
+    setupScreen.addEventListener('change', syncPicks);
+
+    function updateThemeUI() { syncPicks(); }
 
     function updateCharSelectUI() {
         const count = parseInt(document.getElementById('sel-players').value);
-        document.getElementById('grp-p2').style.visibility = count >= 2 ? 'visible' : 'hidden';
-        document.getElementById('row-34').style.display = count >= 3 ? 'grid' : 'none';
-        document.getElementById('grp-p4').style.visibility = count >= 4 ? 'visible' : 'hidden';
-        document.getElementById('row-56').style.display = count >= 5 ? 'grid' : 'none';
-        document.getElementById('grp-p6').style.visibility = count >= 6 ? 'visible' : 'hidden';
+        for (let i = 1; i <= 6; i++) document.getElementById(`grp-p${i}`).classList.toggle('off', i > count);
+        syncPicks();
     }
+    updateCharSelectUI();
     
     function selectChar(pNum, char) {
         let container = document.getElementById(`p${pNum}-chars`);
@@ -803,12 +814,21 @@
         }
     }
 
+    // 주사위 크기를 화면에 맞추고 한 변의 길이를 돌려준다
+    function setDiceSize() {
+        const size = isSmallScreen() ? 72 : (window.innerWidth >= 1600 && window.innerHeight >= 850 ? 180 : 120);
+        document.documentElement.style.setProperty('--dice', `${size}px`);
+        return size;
+    }
+
+    const diceTransform = (x, y) => `translateZ(calc(var(--dice) * -0.5)) rotateX(${x}deg) rotateY(${y}deg)`;
+
     function resetDice() {
         const diceEl = document.getElementById('dice');
-        const tz = isSmallScreen() ? 35 : 55;
+        setDiceSize();
         diceEl.className = 'dice-3d';
         diceEl.style.transition = 'none';
-        diceEl.style.transform = `translateZ(-${tz}px) rotateX(-15deg) rotateY(-15deg)`;
+        diceEl.style.transform = diceTransform(-15, -15);
     }
 
     function showDice() {
@@ -847,6 +867,7 @@
         setupScreen.style.display = 'none';
         gameScreen.style.display = 'flex';
         homeBtn.style.display = 'flex';
+        document.body.dataset.scene = currentTheme;
         isPlaying = true;
         currentRank = 1;
 
@@ -871,6 +892,7 @@
         isPlaying = false;
         stopGame();
 
+        document.body.dataset.scene = 'setup';
         setupScreen.style.display = 'flex';
         gameScreen.style.display = 'none';
         homeBtn.style.display = 'none';
@@ -891,62 +913,79 @@
         const height = boardContainer.clientHeight;
         const isMobile = isSmallScreen();
         const isPortrait = height > width;
+        const dice = setDiceSize();
 
         if (currentTheme === 'island') {
             // 주사위가 섬과 말을 가리지 않도록 오른쪽(세로 화면은 아래쪽)에 자리를 따로 비워 둔다
-            const strip = isPortrait ? (isMobile ? 125 : 200) : (isMobile ? 120 : 185);
-            const pad = isMobile ? 36 : 58;
-            const areaW = width - pad * 2 - (isPortrait ? 0 : strip);
-            const areaH = height - pad * 2 - (isPortrait ? strip : 0);
+            const strip = isPortrait ? dice + (isMobile ? 55 : 95) : dice + (isMobile ? 50 : 75);
             placeDice(isPortrait ? width / 2 : width - strip / 2, isPortrait ? height - strip / 2 : height / 2, !isPortrait);
+            const areaFor = size => {
+                const pad = size * 0.61 + (isMobile ? 5 : 10); // 출발·도착 섬이 가장 크다
+                return { pad, w: width - pad * 2 - (isPortrait ? 0 : strip), h: height - pad * 2 - (isPortrait ? strip : 0) };
+            };
 
-            // 섬 사이 간격이 가장 넓어지는 열 수를 고른다
+            // 섬 사이 간격이 가장 넓어지는 열 수를 고르고, 그 간격에 맞춰 섬 크기를 정한다
+            let area = areaFor(isMobile ? 44 : 66);
             let cols = 5, bestGap = 0;
             for (let c = 3; c <= 10; c++) {
-                const gap = Math.min(areaW / (c - 1), areaH / (Math.ceil(totalSpaces / c) - 1));
+                const gap = Math.min(area.w / (c - 1), area.h / (Math.ceil(totalSpaces / c) - 1));
                 if (gap > bestGap) { bestGap = gap; cols = c; }
             }
+            const size = Math.max(isMobile ? 40 : 60, Math.min(bestGap * 0.5, isMobile ? 58 : 100));
+            area = areaFor(size);
+            boardContainer.style.setProperty('--isl', `${size}px`);
+            setTokenSize(Math.max(24, Math.min(size * 0.6, 58)));
+
             const rows = Math.ceil(totalSpaces / cols);
-            let svgPath = ''; let dPath = '';
+            let dPath = '';
 
             for (let i = 0; i < totalSpaces; i++) {
                 const row = Math.floor(i / cols);
                 const isEvenRow = (row % 2 === 0);
                 const col = isEvenRow ? (i % cols) : ((cols - 1) - (i % cols));
-                const x = pad + col * areaW / (cols - 1);
-                const y = pad + row * areaH / (rows - 1);
+                const x = area.pad + col * area.w / (cols - 1);
+                const y = area.pad + row * area.h / (rows - 1);
                 islandPositions.push({ x, y });
 
                 const island = document.createElement('div');
-                island.className = 'island';
+                island.className = i % 5 === 0 ? 'island five' : 'island';
                 island.style.left = `${x}px`; island.style.top = `${y}px`;
                 
-                if (i === 0) { island.classList.add('start'); island.innerText = '출발'; }
-                else if (i === totalSpaces - 1) { island.classList.add('finish'); island.innerText = '도착'; }
+                if (i === 0) { island.className = 'island start'; island.innerText = '출발'; }
+                else if (i === totalSpaces - 1) { island.className = 'island finish'; island.innerText = '도착'; }
                 else { island.innerText = i; }
                 islandsWrapper.appendChild(island);
 
                 if (i === 0) { dPath += `M ${x} ${y} `; } 
                 else {
                     const pX = islandPositions[i - 1].x; const pY = islandPositions[i - 1].y;
-                    const cx = (pX + x) / 2; const cy = (pY + y) / 2 + (isEvenRow ? 40 : -40); 
+                    const cx = (pX + x) / 2; const cy = (pY + y) / 2 + (isEvenRow ? 1 : -1) * size * 0.5; 
                     dPath += `Q ${cx} ${cy}, ${x} ${y} `;
                 }
             }
-            svgPath += `<path d="${dPath}" fill="none" stroke="#b45309" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>`;
-            svgPath += `<path d="${dPath}" fill="none" stroke="#f59e0b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`;
-            bridgesSvg.innerHTML = svgPath;
+            // 찰흙 알갱이를 늘어놓은 징검다리
+            const bead = `fill="none" stroke-width="${size * 0.17}" stroke-linecap="round" stroke-dasharray="0 ${size * 0.3}"`;
+            bridgesSvg.innerHTML = `<path d="${dPath}" stroke="var(--mat-line)" transform="translate(0 ${size * 0.05})" ${bead}/><path d="${dPath}" stroke="var(--slab)" ${bead}/>`;
 
         } else {
             // 가로 화면은 10x6, 세로 화면은 6x10으로 놓아 칸이 겹치지 않고 글자도 커지게 한다
             const lastX = isPortrait ? 5 : 9;
             const lastY = isPortrait ? 9 : 5;
             const edge = isMobile ? 4 : 10;
-            const dx = (width - edge * 2) / (lastX + 0.96);
-            const dy = (height - edge * 2) / (lastY + 0.96);
-            const spaceW = dx * 0.96;
-            const spaceH = Math.min(dy * 0.96, spaceW * 1.15);
-            placeDice(width / 2, height / 2, false);
+            const FILL_X = 0.955, FILL_Y = 0.93; // 칸이 차지하는 비율. 나머지는 틈과 찰흙 두께
+            const dx = (width - edge * 2) / (lastX + FILL_X);
+            const dy = (height - edge * 2) / (lastY + FILL_Y);
+            const spaceW = dx * FILL_X;
+            const spaceH = Math.min(dy * FILL_Y, spaceW * 1.15);
+            islandsWrapper.style.setProperty('--tile-lip', `${Math.max(2, Math.min((dy - spaceH) * 0.6, 6))}px`);
+            setTokenSize(Math.max(22, Math.min(spaceW, spaceH) * 0.39));
+
+            // 가운데 눌린 자리. 넉넉하면 위쪽에 이름을 새기고 주사위는 그 아래에 둔다
+            const innerW = width - edge * 2 - (spaceW + dx * 0.25) * 2;
+            const innerH = height - edge * 2 - (spaceH + dy * 0.25) * 2;
+            const logoSize = Math.min(innerW * 0.1, innerH * 0.17, 84);
+            const showLogo = innerH - logoSize * 1.9 > dice * 1.75;
+            placeDice(width / 2, height / 2 + (showLogo ? logoSize * 0.8 : 0), false);
 
             for(let i=0; i<totalSpaces; i++) {
                 // 출발(0) → 무인도(9) → 장기자랑(14) → 앗!(23) 네 모서리를 시계 방향으로 돈다
@@ -963,15 +1002,16 @@
                     else { cx = 9; cy = i - 23; } 
                 }
 
-                const x = edge + dx * 0.48 + cx * dx;
-                const y = edge + dy * 0.48 + cy * dy;
+                const x = edge + spaceW / 2 + cx * dx;
+                const y = edge + dy * FILL_Y / 2 + cy * dy;
                 islandPositions.push({ x, y });
 
                 const space = document.createElement('div');
                 
                 let title = `${i}번`;
                 let qText = boardQuestions[i].q;
-                let specialClass = '';
+                if (boardQuestions[i].auto) qText = qText.replace(' = ?', '\u00A0=\u00A0?'); // 줄이 바뀌어도 "?"만 떨어지지 않게
+                let specialClass = `side-${i < 9 ? 'b' : i < 14 ? 'l' : i < 23 ? 't' : 'r'}`;
                 
                 if (i === 0) { title = "🏁 출발"; specialClass = "special-0"; }
                 else if (i === 9) { title = "🏝️ 무인도"; specialClass = "special-9"; }
@@ -988,12 +1028,13 @@
                 space.querySelector('.marble-q-text').textContent = qText;
                 islandsWrapper.appendChild(space);
             }
-            islandsWrapper.style.setProperty('--num-fs', `${Math.max(9, Math.min(spaceH * 0.15, spaceW * 0.14, 22))}px`);
+            islandsWrapper.style.setProperty('--num-fs', `${Math.max(9, Math.min(spaceH * 0.15, spaceW * 0.15, 24))}px`);
             fitMarbleText(spaceW, spaceH);
 
             const centerLogo = document.createElement('div');
             centerLogo.className = 'marble-center-logo';
-            centerLogo.innerHTML = '<span>말랑말랑<br>블루마블</span>';
+            centerLogo.style.cssText = `left:${(width - innerW) / 2}px; top:${(height - innerH) / 2}px; width:${innerW}px; height:${innerH}px; font-size:${logoSize}px;`;
+            centerLogo.textContent = showLogo ? '말랑말랑 블루마블' : '';
             islandsWrapper.appendChild(centerLogo);
         }
         
@@ -1018,7 +1059,7 @@
 
         for (const mode of ['line', 'wrap']) { // line: 한 줄로, wrap: 여러 줄로
             items.forEach(t => { t.el.style.whiteSpace = mode === 'line' ? 'nowrap' : 'normal'; });
-            for (let size = max; size >= min; size--) {
+            for (let size = max; size >= (mode === 'line' ? min - 2 : min); size--) {
                 const rest = items.filter(t => !t[mode]);
                 if (!rest.length) break;
                 rest.forEach(t => { t.el.style.fontSize = `${size}px`; });
@@ -1052,11 +1093,16 @@
         });
     }
 
+    let tokenSize = 40;
+    function setTokenSize(size) {
+        tokenSize = size;
+        boardContainer.style.setProperty('--half', `${size / 2}px`);
+    }
+
     // 한 칸에 여러 말이 있을 때의 자리. 말이 많을수록 조금 줄여서 서로 가리지 않게 한다.
     function getOffset(index, total) {
-        const token = isSmallScreen() ? 26 : 40;
         const scale = total <= 2 ? 1 : (total <= 4 ? 0.9 : 0.8);
-        const gap = token * scale * 1.05;
+        const gap = tokenSize * scale * 1.05;
         const rows = total <= 2 ? [total] : (total === 3 ? [1, 2] : (total === 4 ? [2, 2] : [3, total - 3]));
         const row = index < rows[0] ? 0 : 1;
         const col = row === 0 ? index : index - rows[0];
@@ -1082,6 +1128,10 @@
                 const offset = getOffset(arrIdx, occupants.length);
                 
                 if(animate && p === players[jumpingPlayerIdx]) {
+                    const space = document.getElementById('islands-wrapper').children[i];
+                    space.classList.remove('squish');
+                    void space.offsetWidth;
+                    space.classList.add('squish');
                     p.el.classList.add('jump-anim');
                     later(() => p.el.classList.remove('jump-anim'), 400);
                 }
@@ -1095,8 +1145,8 @@
 
     function updateTurnUI() {
         const p = players[currentPlayerIdx];
-        turnIndicator.innerHTML = `${p.name} (${p.char}) 차례입니다!`;
-        turnIndicator.style.color = p.color;
+        document.body.dataset.team = currentPlayerIdx + 1; // 차례 표시, 주사위, 문제 창의 색
+        turnIndicator.innerText = `${p.name} ${p.char} 차례`;
     }
 
     /* =========================================
@@ -1119,8 +1169,6 @@
             4: { x: 0, y: 90 }, 5: { x: 90, y: 0 }, 6: { x: 0, y: 180 } 
         };
 
-        const tz = isSmallScreen() ? 35 : 55;
-
         later(() => {
             diceEl.className = 'dice-3d'; 
             const finalX = rotations[result].x + 720;
@@ -1129,7 +1177,7 @@
             void diceEl.offsetWidth; 
             
             diceEl.style.transition = 'transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
-            diceEl.style.transform = `translateZ(-${tz}px) rotateX(${finalX}deg) rotateY(${finalY}deg)`;
+            diceEl.style.transform = diceTransform(finalX, finalY);
             
             later(() => {
                 centerDiceWrapper.style.opacity = '0';
@@ -1201,6 +1249,8 @@
         currentQ = boardQuestions[spaceIndex];
         
         let prefix = currentTheme === 'marble' ? '' : `[${spaceIndex}번 칸]\n`;
+        const asker = players[currentPlayerIdx];
+        document.getElementById('question-team').innerText = `${asker.name} ${asker.char}`;
         const questionText = document.getElementById('question-text');
         questionText.innerText = `${prefix}${currentQ.q}`;
 
@@ -1284,7 +1334,7 @@
 
     function passQuestion() {
         if (!currentQ) return;
-        playWrongSound(); handleWrongAnswer('패스 (원위치) 🥲');
+        playWrongSound(); handleWrongAnswer('패스! 원래 자리로');
     }
 
     function checkAnswer() {
@@ -1368,12 +1418,16 @@
         const fbOverlay = document.getElementById('feedback-overlay');
         
         fbText.innerText = text;
-        fbText.className = isCorrect ? 'correct-text animate-pop' : 'wrong-text animate-pop';
+        fbText.className = isCorrect ? 'correct-text' : 'wrong-text';
         
         fbRank.innerText = rankText;
         fbRank.style.display = rankText ? 'block' : 'none';
 
         fbOverlay.style.display = 'flex';
+        const slab = document.getElementById('feedback-slab');
+        slab.classList.remove('pop');
+        void slab.offsetWidth; // 연달아 나와도 눌리는 움직임을 처음부터
+        slab.classList.add('pop');
         
         const displayTime = rankText ? 2500 : 1500;
         clearTimeout(feedbackTimer); // 앞 안내의 예약이 새 안내를 일찍 지우지 않게
@@ -1433,15 +1487,15 @@
             <div class="q-item-inputs">
                 <div class="q-item-row">
                     <input type="number" class="space-input" placeholder="칸">
-                    <input type="text" class="q-input" placeholder="❓ 문제 입력 (예: 태양계 가장 큰 행성은?)">
+                    <input type="text" class="q-input" placeholder="문제 (예: 태양계에서 가장 큰 행성은?)">
                 </div>
                 <div class="a-wrap">
-                    <input type="text" class="a-input" placeholder="❗ 정답 입력 (비워두면 자유 발표 모드)">
+                    <input type="text" class="a-input" placeholder="정답 (비워 두면 자유 발표)">
                     <button type="button" class="a-cover"></button>
                 </div>
                 <div class="q-item-msg"></div>
             </div>
-            <button type="button" class="clay-box clay-btn-action delete-btn" onclick="this.parentElement.remove(); updateAnswerToggle()">🗑️</button>
+            <button type="button" class="clay-box clay-btn-action delete-btn" aria-label="이 문제 지우기" onclick="this.parentElement.remove(); updateAnswerToggle()">🗑️</button>
         `;
         // 따옴표가 든 문제도 잘리지 않도록 HTML에 끼워 넣지 않고 값으로 넣는다
         div.querySelector('.space-input').value = spaceNum;
