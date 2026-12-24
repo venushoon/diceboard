@@ -119,7 +119,7 @@
             box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 10; font-weight: bold; transition: color 0.3s;
         }
 
-        .board-container { position: relative; width: 100%; max-width: 1400px; flex: 1; margin-bottom: 20px; } 
+        .board-container { position: relative; width: 100%; max-width: 1800px; flex: 1; min-height: 0; margin-bottom: 20px; } 
         #bridges { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
         
         /* 테마 1: 지그재그 섬 */
@@ -140,26 +140,20 @@
         }
         
         .marble-num {
-            background: #e2e8f0; color: #475569; font-size: 0.75rem; padding: 2px 0; text-align: center; 
-            font-weight: 600; width: 100%; border-bottom: 2px solid #cbd5e1; letter-spacing: -0.5px;
+            background: #e2e8f0; color: #475569; font-size: var(--num-fs, 0.75rem); padding: 2px 0; text-align: center; 
+            font-weight: 600; width: 100%; border-bottom: 2px solid #cbd5e1; letter-spacing: -0.5px; white-space: nowrap; flex: none;
         }
         
+        /* 글자 크기와 말줄임은 fitMarbleText()가 칸 크기에 맞춰 정한다 */
         .marble-q {
-            font-size: 0.85rem; 
-            line-height: 1.3;           
-            padding: 4px 6px; 
-            color: #1e293b; 
-            text-align: center;
-            word-break: keep-all;       
-            overflow-wrap: break-word;  
-            display: -webkit-box;       
-            -webkit-line-clamp: 3;      
-            -webkit-box-orient: vertical; 
-            overflow: hidden; 
-            font-weight: bold; 
+            flex: 1; min-height: 0; padding: 3px 5px; box-sizing: border-box; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .marble-q-text {
+            width: 100%; line-height: 1.25; color: #1e293b; text-align: center; font-weight: bold;
             font-family: 'Malgun Gothic', 'Jua', sans-serif;
-            margin-top: auto; 
-            margin-bottom: auto;        
+            word-break: keep-all; overflow-wrap: break-word;
+            overflow: hidden;
         }
 
         .marble-space.special-0 { border-color: #10b981; background: #d1fae5; }
@@ -189,8 +183,10 @@
         
         /* 토큰 시인성 극대화 */
         .player-token {
-            position: absolute; width: 40px; height: 40px; border-radius: 50%; z-index: 10;
-            transition: left 0.4s ease-in-out, top 0.4s ease-in-out, transform 0.3s; pointer-events: none;
+            --half: 20px;
+            position: absolute; width: calc(var(--half) * 2); height: calc(var(--half) * 2); border-radius: 50%; z-index: 10;
+            margin: calc(var(--half) * -1) 0 0 calc(var(--half) * -1);
+            transition: left 0.4s ease, top 0.4s ease, transform 0.3s; pointer-events: none;
             display: flex; align-items: center; justify-content: center; font-size: 1.6rem;
             border: 3px solid rgba(255, 255, 255, 0.9); box-sizing: border-box;
             box-shadow: 0 5px 10px rgba(0, 0, 0, 0.4), inset 2px 2px 5px rgba(255,255,255,0.4);
@@ -200,7 +196,8 @@
         #player5 { background: var(--clay-p5); } #player6 { background: var(--clay-p6); }
         
         .jump-anim { animation: jumpArc 0.4s ease-in-out forwards; z-index: 100 !important; }
-        @keyframes jumpArc { 0% { margin-top: 0; transform: scale(1); } 50% { margin-top: -35px; transform: scale(1.3); } 100% { margin-top: 0; transform: scale(1); } }
+        /* transform은 자리 잡기에 쓰이므로 여기서 건드리지 않는다(건드리면 옆으로 튄다) */
+        @keyframes jumpArc { 0%, 100% { margin-top: calc(var(--half) * -1); scale: 1; } 50% { margin-top: calc(var(--half) * -1 - 35px); scale: 1.3; } }
 
         .float-btn { position: fixed; width: 50px; height: 50px; border-radius: 50%; font-size: 1.5rem; display: flex; align-items: center; justify-content: center; z-index: 500; box-shadow: 2px 2px 6px rgba(0,0,0,0.15); }
         #home-btn { top: 15px; left: 15px; background: #cbd5e1; }
@@ -215,6 +212,8 @@
         .dice-instruction {
             background: rgba(255,255,255,0.9); padding: 8px 25px; border-radius: 20px; font-size: 1.3rem; color: #1e293b; margin-bottom: 20px; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.1); animation: floatText 2s infinite ease-in-out;
         }
+        /* 섬 말판(가로 화면): 오른쪽 좁은 자리에 주사위를 두므로 안내 문구를 두 줄로 */
+        #center-dice-wrapper.side-dice .dice-instruction { width: 6em; padding: 8px 10px; text-align: center; word-break: keep-all; line-height: 1.25; }
         @keyframes floatText { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 
         #dice-container { width: 110px; height: 110px; perspective: 800px; cursor: pointer; }
@@ -254,6 +253,10 @@
             text-align: center; display: flex; flex-direction: column; align-items: center;
         }
 
+        /* 문제가 길어도 확인 버튼은 늘 화면 안에 있고, 문제 글만 스크롤된다 */
+        #question-modal .clay-modal-box { box-sizing: border-box; max-width: 508px; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow-y: auto; }
+        #question-modal .clay-modal-box > * { flex: none; }
+
         #timer-bar-container { width: 100%; height: 12px; background: #e2e8f0; border-radius: 6px; margin-bottom: 15px; overflow: hidden; display: none; }
         #timer-bar { width: 100%; height: 100%; background: #f43f5e; transition: width 1s linear; }
 
@@ -262,9 +265,9 @@
             font-size: 1.7rem; 
             margin-bottom: 20px; 
             color: #0f172a; 
-            word-break: break-all;      /* 띄어쓰기 없는 긴 텍스트 강제 줄바꿈 */
+            word-break: keep-all;       /* 낱말 중간에서 끊지 않기 */
             white-space: pre-wrap;      /* 엔터키 및 자연스러운 줄바꿈 보존 */
-            overflow-wrap: break-word; 
+            overflow-wrap: anywhere;    /* 띄어쓰기 없는 긴 텍스트는 강제 줄바꿈 */
             line-height: 1.4;           /* 가독성 높은 줄간격 */
             font-weight: bold;
             width: 100%;
@@ -272,12 +275,17 @@
             box-sizing: border-box;
         }
         
+        #question-modal #question-text { flex: 0 1 auto; min-height: 1.5em; overflow-y: auto; }
+        
         #normal-input-area { display: flex; flex-direction: column; align-items: center; width: 100%; }
         .input-wrapper { display: flex; justify-content: center; width: 100%; margin-bottom: 15px; }
         #answer-input {
             width: 100%; max-width: 280px; height: 50px; border-radius: 15px; background: #f8fafc;
             box-shadow: inset 3px 3px 6px rgba(0,0,0,0.1), inset -3px -3px 6px #fff; font-size: 1.6rem; text-align: center; color: #1e293b; border: 2px solid transparent; outline: none; font-family: 'Jua'; box-sizing: border-box; font-weight: bold;
         }
+        #answer-input.need-answer { border-color: #ef4444; background: #fef2f2; animation: needAnswer 0.3s; }
+        #answer-input.need-answer::placeholder { color: #dc2626; }
+        @keyframes needAnswer { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
         #answer-input:focus { border: 2px solid #38bdf8; background: #ffffff; }
 
         .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 280px; margin: 0 auto 20px auto; }
@@ -309,11 +317,14 @@
         .space-input { width: 45px !important; flex: 0 0 45px; text-align: center; color: #b45309; font-weight: bold; background: #fef3c7 !important; border-color: #fde68a !important; font-size: 1.1rem !important; padding: 8px 4px !important; }
         .q-item input { width: 100%; padding: 8px 10px; font-family: 'Jua'; font-size: 1rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; box-sizing: border-box; }
         .q-item input:focus { border-color: #38bdf8; background: #fff;}
+        .q-item.q-error { border-color: #ef4444; background: #fef2f2; }
+        .q-item-msg { color: #dc2626; font-size: 0.95rem; }
+        .q-item-msg:empty { display: none; }
         .delete-btn { background: #ef4444; width: 40px; height: 40px; border-radius: 10px; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; padding: 0; }
 
         .admin-controls { display: flex; gap: 10px; width: 100%; justify-content: center; }
-        .admin-controls .clay-box { flex: 1; max-width: 100px; padding: 10px 0; font-size: 1.1rem; }
-        .btn-add { background: #8b5cf6; } .btn-save { background: #10b981; } .btn-close { background: #64748b; }
+        .admin-controls .clay-box { flex: 1; max-width: 100px; padding: 10px 0; font-size: 1.1rem; word-break: keep-all; }
+        .btn-add { background: #8b5cf6; } .btn-save { background: #10b981; } .btn-close { background: #64748b; } .btn-clear { background: #f87171; }
 
         #feedback-overlay { position: fixed; top:0; left:0; width:100%; height:100%; display:none; justify-content:center; align-items:center; z-index: 2000; font-size: 6rem; font-weight: bold; pointer-events: none; text-align: center; flex-direction: column;}
         .correct-text { color: #10b981; text-shadow: 0 0 30px white, 2px 2px 5px rgba(0,0,0,0.2); }
@@ -340,12 +351,14 @@
             .island.start, .island.finish { width: 55px; height: 55px; font-size: 1.2rem; }
             
             /* Marble mode */
-            .marble-num { font-size: 0.65rem; padding: 1px 0; }
-            .marble-q { font-size: 0.65rem; padding: 2px; -webkit-line-clamp: 2; line-height: 1.1;}
+            .marble-num { padding: 0; border-bottom-width: 1px; }
+            .marble-space { border-width: 2px; border-radius: 8px; }
+            .marble-q { padding: 1px 2px; }
+            .marble-q-text { line-height: 1.15; }
             .marble-center-logo span { font-size: 2.2rem; margin-top: -45px; }
             
             /* Tokens */
-            .player-token { width: 26px; height: 26px; font-size: 1.1rem; border-width: 2px; }
+            .player-token { --half: 13px; font-size: 1.1rem; border-width: 2px; }
             
             /* Dice */
             #dice-container { width: 70px; height: 70px; }
@@ -373,6 +386,27 @@
             .num-btn { padding: 8px 0; font-size: 1.2rem; }
             .submit-btn, .pass-btn { padding: 10px; font-size: 1.1rem; }
             #open-ended-btn { padding: 10px; font-size: 1.2rem; }
+        }
+
+        /* 가로로 든 스마트폰: 문제는 왼쪽, 숫자판은 오른쪽 */
+        @media (max-height: 480px) and (orientation: landscape) {
+            #question-modal .clay-modal-box { max-width: 760px; padding: 10px 15px; display: grid; grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: auto minmax(0, 1fr); column-gap: 15px; align-items: center; }
+            #timer-bar-container { grid-column: 1 / -1; grid-row: 1; margin-bottom: 8px; }
+            #question-modal #question-text { grid-column: 1; grid-row: 2; margin: 0; max-height: 100%; }
+            #normal-input-area, #open-ended-btn { grid-column: 2; grid-row: 2; margin: 0; }
+            .input-wrapper { margin-bottom: 8px; }
+            .numpad { gap: 7px; margin-bottom: 8px; }
+            .num-btn { padding: 6px 0; }
+            .start-btn { position: sticky; bottom: 0; z-index: 1; flex: none; }
+        }
+
+        /* 전자칠판: 뒷자리에서도 읽히도록 문제 창을 크게 */
+        @media (min-width: 1600px) and (min-height: 850px) {
+            #question-modal .clay-modal-box { max-width: 760px; }
+            #question-text { font-size: 2.5rem; }
+            #answer-input, .numpad, .btn-group-row { max-width: 380px; }
+            #answer-input { height: 64px; font-size: 2rem; }
+            .num-btn { font-size: 2rem; }
         }
 
     </style>
@@ -569,6 +603,7 @@
 
         <div class="admin-controls">
             <button type="button" class="clay-box clay-btn-action btn-add" onclick="addQuestionField()">+ 1개 추가</button>
+            <button type="button" class="clay-box clay-btn-action btn-clear" onclick="clearQuestionFields()">모두 비우기</button>
             <button type="button" class="clay-box clay-btn-action btn-save" onclick="saveAdmin()">저장</button>
             <button type="button" class="clay-box clay-btn-action btn-close" onclick="closeAdmin()">닫기</button>
         </div>
@@ -609,9 +644,10 @@
     function playRollSound() { 
         if (!soundEnabled || !audioCtx) return;
         let count = 0;
-        let interval = setInterval(() => {
+        clearInterval(rollSoundInterval);
+        rollSoundInterval = setInterval(() => {
             playTone(200 + Math.random()*200, 'square', 0.05, 0.05);
-            count++; if(count > 15) clearInterval(interval);
+            count++; if(count > 15) clearInterval(rollSoundInterval);
         }, 80);
     }
 
@@ -652,11 +688,50 @@
     
     let islandPositions = [];
     let customQuestionsMap = {}; 
+    let hideQuestions = false;
     let boardQuestions = []; 
     let currentQ = null;
     let isMoving = false;
     let timerInterval = null;
     let moveInterval = null;
+    let rollSoundInterval = null;
+    let feedbackTimer = null;
+
+    /* 게임 진행용 예약은 모두 later()로 걸고, 홈으로 가거나 새로 시작할 때 한꺼번에 취소한다.
+       그냥 setTimeout을 쓰면 끝난 게임의 예약이 새 게임에서 실행된다. */
+    const gameTimers = new Set();
+    function later(fn, ms) {
+        const id = setTimeout(() => { gameTimers.delete(id); fn(); }, ms);
+        gameTimers.add(id);
+    }
+
+    const isSmallScreen = () => window.innerWidth <= 800 || window.innerHeight <= 600;
+
+    /* 문제 저장: 같은 주소(venushoon.github.io)의 다른 앱과 섞이지 않게 이 앱 전용 이름을 쓴다 */
+    const STORE_KEY = 'diceboard_questions_v1';
+    const MAX_SPACE = 28; // 가장 긴 말판(섬 30칸)에서 문제가 나오는 마지막 칸
+
+    function loadQuestions() {
+        try {
+            const data = JSON.parse(localStorage.getItem(STORE_KEY));
+            if (!data || typeof data.questions !== 'object') return;
+            for (const [key, item] of Object.entries(data.questions || {})) {
+                const space = Number(key);
+                if (Number.isInteger(space) && space >= 1 && space <= MAX_SPACE && item && typeof item.q === 'string' && item.q) {
+                    customQuestionsMap[space] = { q: item.q, a: typeof item.a === 'string' ? item.a : '' };
+                }
+            }
+            hideQuestions = data.hide === true;
+        } catch (e) { /* 저장분을 읽을 수 없으면 빈 상태로 시작 */ }
+    }
+
+    function storeQuestions() {
+        try {
+            localStorage.setItem(STORE_KEY, JSON.stringify({ questions: customQuestionsMap, hide: hideQuestions }));
+            return true;
+        } catch (e) { return false; }
+    }
+    loadQuestions();
 
     const setupScreen = document.getElementById('setup-screen');
     const gameScreen = document.getElementById('game-screen');
@@ -702,32 +777,56 @@
         players[pNum-1].char = char;
     }
 
-    function buildBoardQuestions() {
+    const MARBLE_SPECIAL = { 0: "완주하기", 9: "1턴 휴식", 14: "매력발산", 23: "처음으로" };
+
+    // prev(지금 말판)를 주면 자동 덧셈 문제는 그대로 두고, 선생님이 고친 칸만 바꾼다
+    function buildBoardQuestions(prev = []) {
         boardQuestions = [];
         for(let i=0; i<totalSpaces; i++) {
-            if (currentTheme === 'marble') {
-                if (i === 0) boardQuestions.push({ q: "완주하기", a: "" });
-                else if (i === 9) boardQuestions.push({ q: "1턴 휴식", a: "" });
-                else if (i === 14) boardQuestions.push({ q: "매력발산", a: "" });
-                else if (i === 23) boardQuestions.push({ q: "처음으로", a: "" });
-                else if (customQuestionsMap[i]) boardQuestions.push(customQuestionsMap[i]);
-                else {
-                    const num1 = Math.floor(Math.random() * 20) + 1;
-                    const num2 = Math.floor(Math.random() * 20) + 1;
-                    boardQuestions.push({ q: `${num1} + ${num2} = ?`, a: (num1 + num2).toString() });
-                }
-            } else {
-                if (customQuestionsMap[i]) boardQuestions.push(customQuestionsMap[i]);
-                else {
-                    const num1 = Math.floor(Math.random() * 20) + 1;
-                    const num2 = Math.floor(Math.random() * 20) + 1;
-                    boardQuestions.push({ q: `${num1} + ${num2} = ?`, a: (num1 + num2).toString() });
-                }
+            if (currentTheme === 'marble' && MARBLE_SPECIAL[i]) boardQuestions.push({ q: MARBLE_SPECIAL[i], a: "" });
+            else if (customQuestionsMap[i]) boardQuestions.push(customQuestionsMap[i]);
+            else if (prev[i] && prev[i].auto) boardQuestions.push(prev[i]);
+            else {
+                const num1 = Math.floor(Math.random() * 20) + 1;
+                const num2 = Math.floor(Math.random() * 20) + 1;
+                boardQuestions.push({ q: `${num1} + ${num2} = ?`, a: (num1 + num2).toString(), auto: true });
             }
         }
     }
 
+    function resetDice() {
+        const diceEl = document.getElementById('dice');
+        const tz = isSmallScreen() ? 35 : 55;
+        diceEl.className = 'dice-3d';
+        diceEl.style.transition = 'none';
+        diceEl.style.transform = `translateZ(-${tz}px) rotateX(-15deg) rotateY(-15deg)`;
+    }
+
+    function showDice() {
+        document.querySelector('.dice-instruction').style.opacity = '1';
+        centerDiceWrapper.style.opacity = '1';
+        centerDiceWrapper.style.pointerEvents = 'auto';
+    }
+
+    // 진행 중이던 예약·타이머·창을 모두 정리
+    function stopGame() {
+        gameTimers.forEach(id => clearTimeout(id));
+        gameTimers.clear();
+        clearInterval(timerInterval);
+        clearInterval(moveInterval); 
+        clearInterval(rollSoundInterval);
+        clearTimeout(feedbackTimer);
+        isMoving = false; 
+        currentQ = null;
+        players.forEach(p => p.el.classList.remove('jump-anim'));
+        questionModal.style.display = 'none';
+        document.getElementById('feedback-overlay').style.display = 'none';
+        resetDice();
+        showDice();
+    }
+
     function startGame() {
+        stopGame();
         initAudio(); 
         soundEnabled = document.getElementById('sel-sound').value === 'on';
         playerCount = parseInt(document.getElementById('sel-players').value);
@@ -740,7 +839,6 @@
         gameScreen.style.display = 'flex';
         homeBtn.style.display = 'flex';
         isPlaying = true;
-        isMoving = false; 
         currentRank = 1;
 
         buildBoardQuestions();
@@ -758,28 +856,16 @@
         currentPlayerIdx = 0;
         updateTurnUI();
         generateBoard();
-        
-        const diceEl = document.getElementById('dice');
-        diceEl.style.transition = 'none';
-        const isMobile = window.innerWidth <= 800 || window.innerHeight <= 600;
-        const tz = isMobile ? 35 : 55;
-        diceEl.style.transform = `translateZ(-${tz}px) rotateX(-15deg) rotateY(-15deg)`;
-        centerDiceWrapper.style.opacity = '1';
-        centerDiceWrapper.style.pointerEvents = 'auto';
     }
 
     function goHome() {
         isPlaying = false;
-        isMoving = false; 
-        clearInterval(timerInterval);
-        clearInterval(moveInterval); 
+        stopGame();
 
         setupScreen.style.display = 'flex';
         gameScreen.style.display = 'none';
         homeBtn.style.display = 'none';
-        questionModal.style.display = 'none';
         document.getElementById('admin-modal').style.display = 'none';
-        document.getElementById('feedback-overlay').style.display = 'none';
     }
 
     /* =========================================
@@ -794,12 +880,23 @@
 
         const width = boardContainer.clientWidth;
         const height = boardContainer.clientHeight;
-        const isMobile = window.innerWidth <= 800 || window.innerHeight <= 600;
-
-        let isHidden = document.getElementById('sel-q-visible').value === 'hide';
+        const isMobile = isSmallScreen();
+        const isPortrait = height > width;
 
         if (currentTheme === 'island') {
-            const cols = width > 600 ? 5 : 4; 
+            // 주사위가 섬과 말을 가리지 않도록 오른쪽(세로 화면은 아래쪽)에 자리를 따로 비워 둔다
+            const strip = isPortrait ? (isMobile ? 125 : 200) : (isMobile ? 120 : 185);
+            const pad = isMobile ? 36 : 58;
+            const areaW = width - pad * 2 - (isPortrait ? 0 : strip);
+            const areaH = height - pad * 2 - (isPortrait ? strip : 0);
+            placeDice(isPortrait ? width / 2 : width - strip / 2, isPortrait ? height - strip / 2 : height / 2, !isPortrait);
+
+            // 섬 사이 간격이 가장 넓어지는 열 수를 고른다
+            let cols = 5, bestGap = 0;
+            for (let c = 3; c <= 10; c++) {
+                const gap = Math.min(areaW / (c - 1), areaH / (Math.ceil(totalSpaces / c) - 1));
+                if (gap > bestGap) { bestGap = gap; cols = c; }
+            }
             const rows = Math.ceil(totalSpaces / cols);
             let svgPath = ''; let dPath = '';
 
@@ -807,11 +904,8 @@
                 const row = Math.floor(i / cols);
                 const isEvenRow = (row % 2 === 0);
                 const col = isEvenRow ? (i % cols) : ((cols - 1) - (i % cols));
-                const paddingX = 12; const paddingY = 15; 
-                const xPct = paddingX + (col * ((100 - paddingX * 2) / (cols - 1)));
-                const yPct = paddingY + (row * ((100 - paddingY * 2) / (rows > 1 ? rows - 1 : 1)));
-                const x = (width * xPct) / 100;
-                const y = (height * yPct) / 100;
+                const x = pad + col * areaW / (cols - 1);
+                const y = pad + row * areaH / (rows - 1);
                 islandPositions.push({ x, y });
 
                 const island = document.createElement('div');
@@ -835,37 +929,33 @@
             bridgesSvg.innerHTML = svgPath;
 
         } else {
-            // 모바일일 경우 여백을 대폭 줄여서 겹침 방지
-            let padTop = isMobile ? Math.max(60, height * 0.12) : Math.max(110, height * 0.15); 
-            let padBottom = isMobile ? Math.max(30, height * 0.06) : Math.max(60, height * 0.08); 
-            let padX = isMobile ? Math.max(30, width * 0.04) : Math.max(85, width * 0.08); 
-            
-            let w = width - 2 * padX;
-            let h = height - padTop - padBottom;
-            let dx = w / 9; 
-            let dy = h / 5;
-
-            let spaceW = dx * 0.96;
-            let spaceH = dy * 0.96;
-            if(spaceW > 160) spaceW = 160; 
-            if(spaceH > 130) spaceH = 130;
-            // 모바일 환경을 위해 최소 크기 제한을 40px 수준으로 하향
-            if(spaceW < 40) spaceW = 40;   
-            if(spaceH < 35) spaceH = 35;
+            // 가로 화면은 10x6, 세로 화면은 6x10으로 놓아 칸이 겹치지 않고 글자도 커지게 한다
+            const lastX = isPortrait ? 5 : 9;
+            const lastY = isPortrait ? 9 : 5;
+            const edge = isMobile ? 4 : 10;
+            const dx = (width - edge * 2) / (lastX + 0.96);
+            const dy = (height - edge * 2) / (lastY + 0.96);
+            const spaceW = dx * 0.96;
+            const spaceH = Math.min(dy * 0.96, spaceW * 1.15);
+            placeDice(width / 2, height / 2, false);
 
             for(let i=0; i<totalSpaces; i++) {
+                // 출발(0) → 무인도(9) → 장기자랑(14) → 앗!(23) 네 모서리를 시계 방향으로 돈다
                 let cx, cy;
-                if(i === 0) { cx = 9; cy = 5; } 
-                else if(i <= 8) { cx = 9 - i; cy = 5; } 
-                else if(i === 9) { cx = 0; cy = 5; } 
-                else if(i <= 13) { cx = 0; cy = 5 - (i - 9); } 
-                else if(i === 14) { cx = 0; cy = 0; } 
-                else if(i <= 22) { cx = i - 14; cy = 0; } 
-                else if(i === 23) { cx = 9; cy = 0; } 
-                else if(i <= 27) { cx = 9; cy = i - 23; } 
+                if (isPortrait) {
+                    if(i <= 9) { cx = 0; cy = 9 - i; } 
+                    else if(i <= 14) { cx = i - 9; cy = 0; } 
+                    else if(i <= 23) { cx = 5; cy = i - 14; } 
+                    else { cx = 28 - i; cy = 9; }
+                } else {
+                    if(i <= 9) { cx = 9 - i; cy = 5; } 
+                    else if(i <= 14) { cx = 0; cy = 14 - i; } 
+                    else if(i <= 23) { cx = i - 14; cy = 0; } 
+                    else { cx = 9; cy = i - 23; } 
+                }
 
-                let x = padX + cx * dx;
-                let y = padTop + cy * dy;
+                const x = edge + dx * 0.48 + cx * dx;
+                const y = edge + dy * 0.48 + cy * dy;
                 islandPositions.push({ x, y });
 
                 const space = document.createElement('div');
@@ -876,20 +966,21 @@
                 
                 if (i === 0) { title = "🏁 출발"; specialClass = "special-0"; }
                 else if (i === 9) { title = "🏝️ 무인도"; specialClass = "special-9"; }
-                else if (i === 14) { title = "🎤 장기자랑"; specialClass = "special-14"; }
+                else if (i === 14) { title = spaceW < 70 ? "장기자랑" : "🎤 장기자랑"; specialClass = "special-14"; }
                 else if (i === 23) { title = "🌪️ 앗!"; specialClass = "special-23"; }
-                else {
-                    if (isHidden) {
-                        qText = '<span style="font-size: 2.5rem; color: #cbd5e1;">❓</span>';
-                    }
-                }
+                else if (hideQuestions) { qText = '❓'; }
 
                 space.className = `marble-space ${specialClass}`;
                 space.style.left = `${x}px`; space.style.top = `${y}px`;
                 space.style.width = `${spaceW}px`; space.style.height = `${spaceH}px`;
-                space.innerHTML = `<div class="marble-num">${title}</div><div class="marble-q">${qText}</div>`;
+                space.innerHTML = '<div class="marble-num"></div><div class="marble-q"><div class="marble-q-text"></div></div>';
+                // 문제에 <, &, 따옴표가 있어도 글자 그대로 보이도록 textContent로 넣는다
+                space.querySelector('.marble-num').textContent = title;
+                space.querySelector('.marble-q-text').textContent = qText;
                 islandsWrapper.appendChild(space);
             }
+            islandsWrapper.style.setProperty('--num-fs', `${Math.max(9, Math.min(spaceH * 0.15, spaceW * 0.14, 22))}px`);
+            fitMarbleText(spaceW, spaceH);
 
             const centerLogo = document.createElement('div');
             centerLogo.className = 'marble-center-logo';
@@ -900,58 +991,94 @@
         updateAllPlayerPositions(false);
     }
 
+    function placeDice(x, y, side) {
+        centerDiceWrapper.style.left = `${boardContainer.offsetLeft + x}px`;
+        centerDiceWrapper.style.top = `${boardContainer.offsetTop + y}px`;
+        centerDiceWrapper.classList.toggle('side-dice', side);
+    }
+
+    // 칸마다 들어가는 가장 큰 글자를 찾는다. 가장 작은 글자로도 넘치면 뒤를 자르고 말줄임표로 끝낸다.
+    function fitMarbleText(spaceW, spaceH) {
+        const small = isSmallScreen();
+        const min = small ? 10 : 15;
+        const max = Math.round(Math.max(min, Math.min(spaceH * 0.3, spaceW * 0.2, 34)));
+        const items = [...document.querySelectorAll('.marble-q-text')].map((el, i) => ({ el, text: el.dataset.full || el.textContent, auto: !!boardQuestions[i].auto && !hideQuestions, wrap: 0, line: 0 }));
+        const boxH = items[0].el.parentElement.clientHeight - (small ? 2 : 6);
+        const fits = el => el.scrollHeight <= boxH && el.scrollWidth <= el.clientWidth;
+        items.forEach(t => { t.el.textContent = t.text; });
+
+        for (const mode of ['line', 'wrap']) { // line: 한 줄로, wrap: 여러 줄로
+            items.forEach(t => { t.el.style.whiteSpace = mode === 'line' ? 'nowrap' : 'normal'; });
+            for (let size = max; size >= min; size--) {
+                const rest = items.filter(t => !t[mode]);
+                if (!rest.length) break;
+                rest.forEach(t => { t.el.style.fontSize = `${size}px`; });
+                rest.filter(t => fits(t.el)).forEach(t => { t[mode] = size; });
+            }
+        }
+
+        // 자동 덧셈 문제는 칸마다 크기가 들쭉날쭉하지 않게 가장 작은 쪽에 맞춘다
+        const sums = items.filter(t => t.auto);
+        for (const mode of ['line', 'wrap']) {
+            const common = Math.min(...sums.map(t => t[mode]));
+            sums.forEach(t => { t[mode] = common; });
+        }
+
+        items.forEach(t => {
+            const oneLine = t.line && t.line >= t.wrap * 0.7;
+            const size = (oneLine ? t.line : t.wrap) || min;
+            t.el.style.whiteSpace = oneLine ? 'nowrap' : 'normal';
+            t.el.style.fontSize = `${size}px`;
+            if (!oneLine && !t.wrap) {
+                t.el.dataset.full = t.text;
+                const chars = Array.from(t.text);
+                let lo = 0, hi = chars.length;
+                while (lo < hi) {
+                    const mid = Math.ceil((lo + hi) / 2);
+                    t.el.textContent = chars.slice(0, mid).join('').trimEnd() + '…';
+                    if (fits(t.el)) lo = mid; else hi = mid - 1;
+                }
+                t.el.textContent = chars.slice(0, lo).join('').trimEnd() + '…';
+            }
+        });
+    }
+
+    // 한 칸에 여러 말이 있을 때의 자리. 말이 많을수록 조금 줄여서 서로 가리지 않게 한다.
     function getOffset(index, total) {
-        if (total === 1) return { x: 0, y: -10 };
-        if (total === 2) return index === 0 ? { x: -15, y: -10 } : { x: 15, y: -10 };
-        if (total === 3) {
-            if (index === 0) return { x: 0, y: -20 };
-            if (index === 1) return { x: -18, y: 5 };
-            return { x: 18, y: 5 };
-        }
-        if (total === 4) {
-            if (index === 0) return { x: -18, y: -20 };
-            if (index === 1) return { x: 18, y: -20 };
-            if (index === 2) return { x: -18, y: 5 };
-            return { x: 18, y: 5 };
-        }
-        const row = index < 3 ? 0 : 1;
-        const col = index < 3 ? index : index - 3;
-        const y = row === 0 ? -25 : 8;
-        const rowCount = row === 0 ? 3 : (total - 3);
-        let x = 0;
-        if (rowCount === 3) x = (col - 1) * 22; 
-        else if (rowCount === 2) x = col === 0 ? -15 : 15;
-        return { x, y };
+        const token = isSmallScreen() ? 26 : 40;
+        const scale = total <= 2 ? 1 : (total <= 4 ? 0.9 : 0.8);
+        const gap = token * scale * 1.05;
+        const rows = total <= 2 ? [total] : (total === 3 ? [1, 2] : (total === 4 ? [2, 2] : [3, total - 3]));
+        const row = index < rows[0] ? 0 : 1;
+        const col = row === 0 ? index : index - rows[0];
+        return {
+            x: (col - (rows[row] - 1) / 2) * gap,
+            y: rows.length === 1 ? 0 : (row - 0.5) * gap,
+            scale
+        };
+    }
+
+    function visualPosOf(p) {
+        return currentTheme === 'marble' ? (p.pos % totalSpaces) : Math.min(p.pos, totalSpaces - 1);
     }
 
     function updateAllPlayerPositions(animate = true, jumpingPlayerIdx = -1) {
         if(!isPlaying || islandPositions.length === 0) return;
 
         for (let i = 0; i < totalSpaces; i++) {
-            let occupants = [];
-            for(let j=0; j<playerCount; j++) {
-                let visualPos = currentTheme === 'marble' ? (players[j].pos % totalSpaces) : Math.min(players[j].pos, totalSpaces - 1);
-                if(visualPos === i) occupants.push(j);
-            }
+            const occupants = players.slice(0, playerCount).filter(p => visualPosOf(p) === i);
             
-            occupants.forEach((pIdx, arrIdx) => {
-                let p = players[pIdx];
-                let visualPos = currentTheme === 'marble' ? (p.pos % totalSpaces) : Math.min(p.pos, totalSpaces - 1);
-                const pos = islandPositions[visualPos];
+            occupants.forEach((p, arrIdx) => {
+                const pos = islandPositions[i];
+                const offset = getOffset(arrIdx, occupants.length);
                 
-                if(animate && pIdx === jumpingPlayerIdx) {
-                    p.el.style.transition = 'left 0.4s ease, top 0.4s ease, transform 0.3s';
+                if(animate && p === players[jumpingPlayerIdx]) {
                     p.el.classList.add('jump-anim');
-                    setTimeout(() => p.el.classList.remove('jump-anim'), 400);
-                } else {
-                    p.el.style.transition = 'left 0.4s ease, top 0.4s ease, transform 0.3s';
+                    later(() => p.el.classList.remove('jump-anim'), 400);
                 }
-                
-                let offset = (visualPos === 0 && currentTheme === 'island') ? {x:-20 + Math.random()*40, y:-20 + Math.random()*40} : getOffset(arrIdx, occupants.length);
-                
                 p.el.style.left = `${pos.x}px`;
                 p.el.style.top = `${pos.y}px`;
-                p.el.style.transform = `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px)) scale(1)`;
+                p.el.style.transform = `translate(${offset.x}px, ${offset.y}px) scale(${offset.scale})`;
             });
         }
         if(animate && jumpingPlayerIdx !== -1) playJumpSound();
@@ -983,11 +1110,9 @@
             4: { x: 0, y: 90 }, 5: { x: 90, y: 0 }, 6: { x: 0, y: 180 } 
         };
 
-        const isMobile = window.innerWidth <= 800 || window.innerHeight <= 600;
-        const tz = isMobile ? 35 : 55;
+        const tz = isSmallScreen() ? 35 : 55;
 
-        setTimeout(() => {
-            if(!isPlaying) return;
+        later(() => {
             diceEl.className = 'dice-3d'; 
             const finalX = rotations[result].x + 720;
             const finalY = rotations[result].y + 720;
@@ -997,14 +1122,10 @@
             diceEl.style.transition = 'transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
             diceEl.style.transform = `translateZ(-${tz}px) rotateX(${finalX}deg) rotateY(${finalY}deg)`;
             
-            setTimeout(() => {
-                if(!isPlaying) return;
+            later(() => {
                 centerDiceWrapper.style.opacity = '0';
                 centerDiceWrapper.style.pointerEvents = 'none';
-                
-                setTimeout(() => {
-                    movePlayerStepByStep(result);
-                }, 400); 
+                later(() => movePlayerStepByStep(result), 400); 
             }, 1200);
         }, 1200);
     }
@@ -1013,24 +1134,18 @@
         let p = players[currentPlayerIdx];
         p.prevPos = p.pos;
         
-        let targetPos = p.pos + steps;
-        if (currentTheme === 'island' && targetPos >= totalSpaces - 1) {
-            targetPos = totalSpaces - 1;
-        }
+        // 섬은 도착 칸에서, 블루마블은 한 바퀴를 돌아 출발 칸에서 멈춘다
+        const goalPos = currentTheme === 'island' ? totalSpaces - 1 : totalSpaces;
+        const targetPos = Math.min(p.pos + steps, goalPos);
 
         clearInterval(moveInterval); 
         moveInterval = setInterval(() => {
-            if(!isPlaying) { clearInterval(moveInterval); return; }
-
             if (p.pos < targetPos) {
                 p.pos++;
                 updateAllPlayerPositions(true, currentPlayerIdx);
             } else {
                 clearInterval(moveInterval);
-                setTimeout(() => {
-                    if(!isPlaying) return;
-                    handlePostMove(p);
-                }, 500);
+                later(() => handlePostMove(p), 500);
             }
         }, 450); 
     }
@@ -1041,18 +1156,18 @@
             if (p.pos > 0 && p.pos >= totalSpaces) {
                 p.finished = true; p.rank = currentRank++;
                 playCorrectSound(); showFeedback(`🎉 ${p.name} 완주 성공!`, true, `${p.rank}등 🏆`);
-                setTimeout(() => processNextTurn(), 2500);
+                later(() => processNextTurn(), 2500);
             } 
             else if (visualPos === 9) { 
                 p.skipTurn = 1;
                 playWrongSound(); showFeedback(`🏝️ 무인도 도착!`, false, `다음 1턴 쉬기`);
-                setTimeout(() => processNextTurn(), 2500);
+                later(() => processNextTurn(), 2500);
             } 
             else if (visualPos === 23) { 
                 playWrongSound(); showFeedback(`🌪️ 앗! 처음으로...`, false);
-                setTimeout(() => {
+                later(() => {
                     p.pos = 0; updateAllPlayerPositions(true, currentPlayerIdx);
-                    setTimeout(() => processNextTurn(), 1000);
+                    later(() => processNextTurn(), 1000);
                 }, 1500);
             } 
             else {
@@ -1062,7 +1177,7 @@
             if (p.pos >= totalSpaces - 1) {
                 p.finished = true; p.rank = currentRank++;
                 playCorrectSound(); showFeedback(`🎉 ${p.name} 도착!`, true, `${p.rank}등 🏆`);
-                setTimeout(() => processNextTurn(), 2500);
+                later(() => processNextTurn(), 2500);
             } else {
                 askQuestion(p.pos);
             }
@@ -1073,11 +1188,12 @@
        5. 출제 및 정답 로직
        ========================================= */
     function askQuestion(spaceIndex) {
-        answerInput.value = '';
+        resetAnswerInput();
         currentQ = boardQuestions[spaceIndex];
         
         let prefix = currentTheme === 'marble' ? '' : `[${spaceIndex}번 칸]\n`;
-        document.getElementById('question-text').innerText = `${prefix}${currentQ.q}`;
+        const questionText = document.getElementById('question-text');
+        questionText.innerText = `${prefix}${currentQ.q}`;
 
         const isMenuOpenEnded = (currentQ.a === "");
         const normalArea = document.getElementById('normal-input-area');
@@ -1090,20 +1206,29 @@
         }
 
         questionModal.style.display = 'flex';
+        questionText.scrollTop = 0;
 
-        if (timerLimit > 0) {
+        clearInterval(timerInterval);
+        // 발표 칸은 말하는 도중에 끊기지 않도록 시간을 재지 않는다
+        if (timerLimit > 0 && !isMenuOpenEnded) {
             document.getElementById('timer-bar-container').style.display = 'block';
             timerBar.style.width = '100%'; timerBar.style.transition = 'none';
-            setTimeout(() => { timerBar.style.transition = `width ${timerLimit}s linear`; timerBar.style.width = '0%'; }, 50);
+            later(() => { timerBar.style.transition = `width ${timerLimit}s linear`; timerBar.style.width = '0%'; }, 50);
 
-            let timeLeft = timerLimit;
+            const deadline = Date.now() + timerLimit * 1000;
             timerInterval = setInterval(() => {
-                timeLeft--;
-                if (timeLeft <= 0) { clearInterval(timerInterval); handleWrongAnswer("시간 초과! ⏰"); }
-            }, 1000);
+                if (Date.now() >= deadline) handleWrongAnswer("시간 초과! ⏰");
+            }, 200);
         } else {
             document.getElementById('timer-bar-container').style.display = 'none';
         }
+    }
+
+    const ANSWER_HINT = answerInput.placeholder;
+    function resetAnswerInput() {
+        answerInput.value = '';
+        answerInput.placeholder = ANSWER_HINT;
+        answerInput.classList.remove('need-answer');
     }
 
     function inputNumpad(num) { answerInput.value += num; }
@@ -1112,40 +1237,83 @@
 
     answerInput.addEventListener("keyup", function(event) { if (event.key === "Enter") checkAnswer(); });
 
+    // 문제 창을 닫는다. 이미 끝난 문제면 false(두 버튼을 동시에 눌러도 한 번만 처리)
+    function closeQuestion() {
+        if (!currentQ) return false;
+        currentQ = null;
+        clearInterval(timerInterval);
+        questionModal.style.display = 'none';
+        return true;
+    }
+
+    /* 답 비교: 띄어쓰기·대소문자·천 단위 쉼표는 무시하고, 숫자 답에는 "15개"처럼 단위를 붙여도 인정 */
+    function normalizeAnswer(text) {
+        let t = text.normalize('NFC').toLowerCase()
+            .replace(/[\uFF01-\uFF5E]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+            .replace(/\s+/g, ' ').trim()
+            .replace(/(\d) (?=\d)/g, '$1_').replace(/ /g, '').replace(/_/g, ' '); // "3 5"와 "35"는 다른 답
+        if (/^-?[1-9]\d{0,2}(,\d{3})+(?![\d,])/.test(t)) t = t.replace(/,(?=\d{3})/g, '');
+        return t;
+    }
+
+    function isSameAnswer(userText, answerText, questionText) {
+        const user = normalizeAnswer(userText);
+        const answer = normalizeAnswer(answerText);
+        if (user === answer) return true;
+        if (!/^-?\d+(\.\d+)?$/.test(answer) || !user.startsWith(answer)) return false;
+
+        const unit = user.slice(answer.length);
+        if (!/^([가-힣]{1,3}|[a-z]{1,2})$/.test(unit)) return false;
+        const question = normalizeAnswer(questionText);
+        const latinEnd = /[a-z]/.test(unit) ? '(?![a-z])' : '';
+        // "몇 묶음?"에 "4개"라고 답하면 틀리므로, 문제가 단위를 물었으면 그 단위만 인정
+        const asked = (question.match(/몇.*/g) || []).join('');
+        if (/몇(?!일까|일까요|인가|인지|입니까|이|을|를|[^가-힣a-z]|$)/.test(asked)) return new RegExp('몇' + unit + latinEnd).test(asked);
+        if (latinEnd) return new RegExp('\\d' + unit + latinEnd).test(question);
+        return !/^(십|백|천|만|억|조(?!각)|이상|이하|초과|미만)/.test(unit);
+    }
+
     function passQuestion() {
-        clearInterval(timerInterval); playWrongSound(); handleWrongAnswer('패스 (원위치) 🥲');
+        if (!currentQ) return;
+        playWrongSound(); handleWrongAnswer('패스 (원위치) 🥲');
     }
 
     function checkAnswer() {
-        clearInterval(timerInterval);
-        const userAnswer = answerInput.value.trim().toLowerCase();
-        if (userAnswer === "") { alert("정답을 입력해주세요!"); return; }
+        if (!currentQ) return;
+        if (answerInput.value.trim() === "") {
+            // 알림 창은 시간을 멈추므로 쓰지 않고, 입력 칸에서 바로 알려 준다
+            answerInput.value = '';
+            answerInput.placeholder = '답을 먼저 써 주세요!';
+            answerInput.classList.remove('need-answer');
+            void answerInput.offsetWidth;
+            answerInput.classList.add('need-answer');
+            return;
+        }
 
-        questionModal.style.display = 'none';
-
-        if (userAnswer === currentQ.a.toLowerCase()) {
+        if (isSameAnswer(answerInput.value, currentQ.a, currentQ.q)) {
+            closeQuestion();
             playCorrectSound(); showFeedback('⭕ 정답!', true);
-            setTimeout(() => processNextTurn(), 1500);
+            later(() => processNextTurn(), 1500);
         } else {
             playWrongSound(); handleWrongAnswer('❌ 오답!');
         }
     }
 
     function passOpenEnded() {
-        clearInterval(timerInterval); questionModal.style.display = 'none';
+        if (!closeQuestion()) return;
         playCorrectSound(); showFeedback('✨ 참 잘했어요!', true);
-        setTimeout(() => processNextTurn(), 1500);
+        later(() => processNextTurn(), 1500);
     }
 
     function handleWrongAnswer(msg) {
-        questionModal.style.display = 'none';
+        if (!closeQuestion()) return;
         showFeedback(msg, false);
         let p = players[currentPlayerIdx];
         
-        setTimeout(() => {
+        later(() => {
             p.pos = p.prevPos; 
             updateAllPlayerPositions(true, currentPlayerIdx);
-            setTimeout(() => processNextTurn(), 1000);
+            later(() => processNextTurn(), 1000);
         }, 1500);
     }
 
@@ -1160,7 +1328,7 @@
                 activePlayers[0].rank = currentRank; 
             }
             showFeedback('🎊 게임 종료!', true, '모든 모험이 끝났습니다.');
-            setTimeout(() => goHome(), 4000);
+            later(() => goHome(), 4000);
             return;
         }
 
@@ -1173,22 +1341,14 @@
         if (p.skipTurn > 0) {
             p.skipTurn--;
             showFeedback(`🏝️ ${p.name} 휴식 중...`, false, `다음 턴에 만나요!`);
-            setTimeout(() => processNextTurn(), 2000);
+            later(() => processNextTurn(), 2000);
             return;
         }
 
-        const isMobile = window.innerWidth <= 800 || window.innerHeight <= 600;
-        const tz = isMobile ? 35 : 55;
-        const diceEl = document.getElementById('dice');
-        diceEl.style.transition = 'none';
-        diceEl.style.transform = `translateZ(-${tz}px) rotateX(-15deg) rotateY(-15deg)`;
-        
-        setTimeout(() => {
-            if(!isPlaying) return;
+        resetDice();
+        later(() => {
             updateTurnUI();
-            document.querySelector('.dice-instruction').style.opacity = '1';
-            centerDiceWrapper.style.opacity = '1';
-            centerDiceWrapper.style.pointerEvents = 'auto';
+            showDice();
             isMoving = false; 
         }, 50);
     }
@@ -1207,7 +1367,8 @@
         fbOverlay.style.display = 'flex';
         
         const displayTime = rankText ? 2500 : 1500;
-        setTimeout(() => { fbOverlay.style.display = 'none'; fbText.className = ''; }, displayTime);
+        clearTimeout(feedbackTimer); // 앞 안내의 예약이 새 안내를 일찍 지우지 않게
+        feedbackTimer = setTimeout(() => { fbOverlay.style.display = 'none'; fbText.className = ''; }, displayTime);
     }
 
     /* =========================================
@@ -1222,6 +1383,7 @@
         if(qVisibleWrapper) {
             qVisibleWrapper.style.display = theme === 'marble' ? 'inline-flex' : 'none';
         }
+        document.getElementById('sel-q-visible').value = hideQuestions ? 'hide' : 'show';
 
         renderAdminQuestions();
     }
@@ -1249,41 +1411,78 @@
         div.innerHTML = `
             <div class="q-item-inputs">
                 <div class="q-item-row">
-                    <input type="number" class="space-input" placeholder="칸" value="${spaceNum}">
-                    <input type="text" class="q-input" placeholder="❓ 문제 입력 (예: 태양계 가장 큰 행성은?)" value="${q}">
+                    <input type="number" class="space-input" placeholder="칸">
+                    <input type="text" class="q-input" placeholder="❓ 문제 입력 (예: 태양계 가장 큰 행성은?)">
                 </div>
-                <input type="text" class="a-input" placeholder="❗ 정답 입력 (비워두면 자유 발표 모드)" value="${a}">
+                <input type="text" class="a-input" placeholder="❗ 정답 입력 (비워두면 자유 발표 모드)">
+                <div class="q-item-msg"></div>
             </div>
             <button type="button" class="clay-box clay-btn-action delete-btn" onclick="this.parentElement.remove()">🗑️</button>
         `;
+        // 따옴표가 든 문제도 잘리지 않도록 HTML에 끼워 넣지 않고 값으로 넣는다
+        div.querySelector('.space-input').value = spaceNum;
+        div.querySelector('.q-input').value = q;
+        div.querySelector('.a-input').value = a;
         adminQList.appendChild(div);
     }
 
-    function saveAdmin() {
-        const spaceInputs = document.querySelectorAll('.space-input');
-        const qInputs = document.querySelectorAll('.q-input');
-        const aInputs = document.querySelectorAll('.a-input');
-        
-        customQuestionsMap = {}; 
-        let savedCount = 0;
+    function clearQuestionFields() {
+        if (!confirm('적어 둔 문제를 모두 비울까요?\n[저장]을 눌러야 실제로 지워집니다.')) return;
+        document.getElementById('admin-q-list').innerHTML = '';
+        for(let i=1; i<=5; i++) { addQuestionField(i, "", ""); }
+    }
 
-        for (let i = 0; i < qInputs.length; i++) {
-            const spaceVal = parseInt(spaceInputs[i].value.trim());
-            const qVal = qInputs[i].value.trim();
-            const aVal = aInputs[i].value.trim(); 
-            
-            if (!isNaN(spaceVal) && qVal !== "") {
-                customQuestionsMap[spaceVal] = { q: qVal, a: aVal };
-                savedCount++;
-            }
+    // 지금 고른 말판에서 문제가 나오지 않는 칸 번호
+    function spacesNotOnBoard(spaces) {
+        const theme = isPlaying ? currentTheme : document.getElementById('sel-theme').value;
+        const size = isPlaying ? totalSpaces : parseInt(document.getElementById('sel-board-size').value);
+        return spaces.filter(n => theme === 'marble' ? (n > 27 || MARBLE_SPECIAL[n]) : n > size - 2);
+    }
+
+    function saveAdmin() {
+        const rows = [...document.querySelectorAll('#admin-q-list .q-item')].map(el => ({
+            el,
+            space: el.querySelector('.space-input').value.trim(),
+            q: el.querySelector('.q-input').value.trim(),
+            a: el.querySelector('.a-input').value.trim(),
+            error: ''
+        }));
+        const written = rows.filter(row => row.q !== "" || row.a !== ""); // 번호만 있는 빈 줄은 무시
+
+        written.forEach(row => {
+            const n = Number(row.space);
+            if (row.q === "") row.error = '문제가 비어 있어요.';
+            else if (row.space === "") row.error = '칸 번호를 적어 주세요.';
+            else if (!Number.isInteger(n) || n < 1 || n > MAX_SPACE) row.error = `칸 번호는 1~${MAX_SPACE} 사이로 적어 주세요.`;
+            else if (written.some(other => other !== row && other.space !== "" && Number(other.space) === n)) row.error = `${n}번 칸이 겹쳐요.`;
+        });
+        rows.forEach(row => {
+            row.el.classList.toggle('q-error', row.error !== '');
+            row.el.querySelector('.q-item-msg').textContent = row.error;
+        });
+        const firstError = rows.find(row => row.error);
+        if (firstError) {
+            firstError.el.scrollIntoView({ block: 'center' });
+            alert(`고칠 문제가 ${rows.filter(row => row.error).length}개 있어 아직 저장하지 않았습니다.\n빨간색으로 표시된 곳을 고쳐 주세요.`);
+            return;
         }
 
+        customQuestionsMap = {}; 
+        written.forEach(row => { customQuestionsMap[Number(row.space)] = { q: row.q, a: row.a }; });
+        hideQuestions = document.getElementById('sel-q-visible').value === 'hide';
+        const stored = storeQuestions();
+
         if (isPlaying) {
-            buildBoardQuestions();
+            buildBoardQuestions(boardQuestions);
             generateBoard(); 
         }
 
-        alert(`총 ${savedCount}개의 문제가 저장되었습니다.\n게임 화면에 즉시 반영됩니다.`);
+        const missing = spacesNotOnBoard(written.map(row => Number(row.space))).sort((x, y) => x - y);
+        let message = `총 ${written.length}개의 문제가 저장되었습니다.`;
+        if (!stored) message = `문제 ${written.length}개를 지금은 쓸 수 있지만, 이 기기에 저장하지 못했습니다.\n창을 닫거나 새로고침하면 사라집니다.`;
+        else if (isPlaying) message += '\n게임 화면에 즉시 반영됩니다.';
+        if (missing.length) message += `\n\n⚠️ ${missing.join(', ')}번 문제는 지금 고른 말판에는 나오지 않습니다.`;
+        alert(message);
         closeAdmin();
     }
 
@@ -1291,9 +1490,20 @@
     window.addEventListener('resize', () => {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(() => {
-            if (isPlaying) generateBoard(); 
+            if (!isPlaying) return;
+            generateBoard(); 
+            if (!isMoving) resetDice();
         }, 100);
     });
+
+    // 글꼴이 늦게 도착하면 글자 폭이 달라지므로 칸 글자를 다시 맞춘다
+    if (document.fonts && document.fonts.addEventListener) {
+        document.fonts.addEventListener('loadingdone', () => {
+            if (!isPlaying || currentTheme !== 'marble') return;
+            const space = document.querySelector('.marble-space');
+            fitMarbleText(space.offsetWidth, space.offsetHeight);
+        });
+    }
 
 </script>
 </body>
