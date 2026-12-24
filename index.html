@@ -27,6 +27,7 @@
             --bad: #B23422;
             --good: #1F6B3B;
 
+            --hop: 360ms;          /* 말이 한 칸 뛰는 시간. JS의 HOP_MS가 정한다 */
             --lip: 5px;
             --dice: 120px;         /* 주사위 한 변. setDiceSize()가 화면에 맞춰 바꾼다 */
             --display: 'Bagel Fat One', 'Jua', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
@@ -194,14 +195,19 @@
             display: flex; align-items: center; justify-content: center; font-size: calc(var(--half) * 1.15); line-height: 1;
             background: var(--team); border: calc(var(--half) * 0.14) solid var(--slab); border-radius: 50%;
             box-shadow: 0 calc(var(--half) * 0.16) 0 var(--team-edge), 0 calc(var(--half) * 0.34) 5px rgba(20, 60, 66, 0.35);
-            transition: left 0.4s ease, top 0.4s ease, transform 0.3s;
+            transition: left var(--hop) linear, top var(--hop) linear, transform 0.3s;
         }
-        .jump-anim { animation: jumpArc 0.4s ease-in-out forwards; z-index: 100 !important; }
+        .jump-anim { animation: jumpArc var(--hop) forwards; z-index: 100 !important; }
         /* transform은 자리 잡기에 쓰이므로 여기서 건드리지 않는다(건드리면 옆으로 튄다) */
-        @keyframes jumpArc { 0%, 100% { margin-top: calc(var(--half) * -1); scale: 1; } 50% { margin-top: calc(var(--half) * -2.7); scale: 1.3; } }
+        /* 던져 올린 것처럼 뜰 때는 느려지고 떨어질 때는 빨라져, 끝나는 순간에 딱 내려앉는다 */
+        @keyframes jumpArc {
+            0% { margin-top: calc(var(--half) * -1); scale: 1; animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1); }
+            50% { margin-top: calc(var(--half) * -2.7); scale: 1.3; animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33); }
+            100% { margin-top: calc(var(--half) * -1); scale: 1; }
+        }
         /* 말이 내려앉은 칸이 말랑하게 눌린다 */
-        .squish { animation: squish 0.4s ease-out 0.28s; }
-        @keyframes squish { 0%, 100% { scale: 1; } 35% { scale: 1.07 0.88; } 70% { scale: 0.98 1.04; } }
+        .squish { animation: squish 0.32s ease-out var(--hop); }
+        @keyframes squish { 0%, 100% { scale: 1; } 25% { scale: 1.07 0.88; } 65% { scale: 0.98 1.04; } }
 
         /* =========================================
            4. 찰흙 주사위: 차례인 팀의 색이 된다
@@ -630,20 +636,22 @@
 
     function initAudio() {
         if (!audioCtx) audioCtx = new AudioContext();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (audioCtx.state !== 'running') audioCtx.resume(); // iPad는 화면을 껐다 켜면 'interrupted'가 된다
     }
 
-    function playTone(freq, type, duration, vol=0.1) {
+    // delay초 뒤에 울린다. 타이머 대신 소리 장치의 시계로 예약해 화면이 바빠도 밀리지 않는다
+    function playTone(freq, type, duration, vol=0.1, delay=0) {
         if (!soundEnabled || !audioCtx) return;
+        const at = audioCtx.currentTime + delay;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = type; 
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(freq, at);
         osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start();
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-        osc.stop(audioCtx.currentTime + duration);
+        osc.start(at);
+        gain.gain.setValueAtTime(vol, at);
+        gain.gain.exponentialRampToValueAtTime(0.001, at + duration);
+        osc.stop(at + duration);
     }
 
     function playRollSound() { 
@@ -655,8 +663,6 @@
             count++; if(count > 15) clearInterval(rollSoundInterval);
         }, 80);
     }
-
-    function playJumpSound() { playTone(500, 'sine', 0.15, 0.1); }
 
     function playCorrectSound() { 
         if(!soundEnabled) return;
@@ -698,7 +704,6 @@
     let currentQ = null;
     let isMoving = false;
     let timerInterval = null;
-    let moveInterval = null;
     let rollSoundInterval = null;
     let feedbackTimer = null;
 
@@ -842,12 +847,12 @@
         gameTimers.forEach(id => clearTimeout(id));
         gameTimers.clear();
         clearInterval(timerInterval);
-        clearInterval(moveInterval); 
         clearInterval(rollSoundInterval);
         clearTimeout(feedbackTimer);
         isMoving = false; 
         currentQ = null;
         players.forEach(p => p.el.classList.remove('jump-anim'));
+        onLanded = null;
         questionModal.style.display = 'none';
         document.getElementById('feedback-overlay').style.display = 'none';
         resetDice();
@@ -1129,18 +1134,18 @@
                 
                 if(animate && p === players[jumpingPlayerIdx]) {
                     const space = document.getElementById('islands-wrapper').children[i];
+                    // 떼었다가 다시 붙이는 사이에 배치를 계산시켜, 칸마다 빠짐없이 처음부터 뛰게 한다
                     space.classList.remove('squish');
+                    p.el.classList.remove('jump-anim');
                     void space.offsetWidth;
                     space.classList.add('squish');
-                    p.el.classList.add('jump-anim');
-                    later(() => p.el.classList.remove('jump-anim'), 400);
+                    p.el.classList.add('jump-anim'); // 착지 소리와 떼기는 위의 animationstart·animationend가 맡는다
                 }
                 p.el.style.left = `${pos.x}px`;
                 p.el.style.top = `${pos.y}px`;
                 p.el.style.transform = `translate(${offset.x}px, ${offset.y}px) scale(${offset.scale})`;
             });
         }
-        if(animate && jumpingPlayerIdx !== -1) playJumpSound();
     }
 
     function updateTurnUI() {
@@ -1187,6 +1192,27 @@
         }, 1200);
     }
 
+    /* 말 이동: HOP_MS 동안 뛰어 내려앉고 REST_MS 쉬었다가 다음 칸으로 간다. 소리와 칸 눌림은 내려앉는 순간에 맞춘다 */
+    const HOP_MS = 360;
+    const REST_MS = 90;
+    let onLanded = null; // 말이 내려앉으면 할 일(다음 칸으로)
+    document.documentElement.style.setProperty('--hop', `${HOP_MS}ms`);
+
+    // 화면이 느리면 말이 늦게 뜨기도 한다. 그래서 실제로 뛰기 시작한 때를 기준으로 착지 소리를 예약한다
+    boardContainer.addEventListener('animationstart', e => {
+        if (e.animationName !== 'jumpArc' || !audioCtx || audioCtx.state !== 'running') return;
+        const hop = e.target.getAnimations().find(a => a.animationName === 'jumpArc');
+        const remain = (HOP_MS - (hop?.currentTime || 0)) / 1000;
+        const latency = Math.min(audioCtx.outputLatency || audioCtx.baseLatency || 0, 0.25); // 스피커까지 가는 시간
+        playTone(500, 'sine', 0.15, 0.1, Math.max(0, remain - latency));
+    });
+    // 타이머로 떼면 화면이 밀렸을 때 다음 칸의 뛰기까지 지워 버린다
+    boardContainer.addEventListener('animationend', e => {
+        if (e.animationName !== 'jumpArc') return;
+        e.target.classList.remove('jump-anim');
+        onLanded?.();
+    });
+
     function movePlayerStepByStep(steps) {
         let p = players[currentPlayerIdx];
         p.prevPos = p.pos;
@@ -1195,16 +1221,23 @@
         const goalPos = currentTheme === 'island' ? totalSpaces - 1 : totalSpaces;
         const targetPos = Math.min(p.pos + steps, goalPos);
 
-        clearInterval(moveInterval); 
-        moveInterval = setInterval(() => {
+        // 정해진 간격이 아니라 실제로 내려앉은 뒤에 다음 칸을 뛴다. 느린 화면에서도 착지가 잘리지 않는다
+        const step = () => {
             if (p.pos < targetPos) {
+                const next = () => {
+                    if (onLanded !== next) return;
+                    onLanded = null;
+                    later(step, REST_MS);
+                };
+                onLanded = next;
+                later(next, HOP_MS * 2); // 창 크기가 바뀌거나 화면이 가려져 착지 신호가 안 와도 멈추지 않게
                 p.pos++;
                 updateAllPlayerPositions(true, currentPlayerIdx);
             } else {
-                clearInterval(moveInterval);
                 later(() => handlePostMove(p), 500);
             }
-        }, 450); 
+        };
+        later(step, HOP_MS + REST_MS);
     }
 
     function handlePostMove(p) {
