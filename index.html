@@ -320,6 +320,14 @@
         .q-item.q-error { border-color: #ef4444; background: #fef2f2; }
         .q-item-msg { color: #dc2626; font-size: 0.95rem; }
         .q-item-msg:empty { display: none; }
+        /* 정답 가림막: 입력값은 그대로 두고 화면에서만 가린다 */
+        .a-wrap { position: relative; }
+        .a-wrap.covered .a-input { visibility: hidden; }
+        .a-cover { display: none; position: absolute; top: 4px; right: 4px; bottom: 4px; padding: 0 12px; border: none; border-radius: 6px; background: #e2e8f0; color: #334155; font-family: inherit; font-size: 0.95rem; cursor: pointer; }
+        .a-wrap.has-answer .a-cover { display: block; }
+        .a-wrap.covered .a-cover { inset: 0; width: 100%; border-radius: 8px; }
+        #toggle-answers { border: none; border-radius: 10px; padding: 8px 14px; margin: 10px 0 0 6px; background: #e2e8f0; color: #334155; font-family: inherit; font-size: 1rem; cursor: pointer; }
+        #toggle-answers[hidden] { display: none; }
         .delete-btn { background: #ef4444; width: 40px; height: 40px; border-radius: 10px; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; padding: 0; }
 
         .admin-controls { display: flex; gap: 10px; width: 100%; justify-content: center; }
@@ -597,6 +605,7 @@
                     <option value="hide">❓ 기호로 감추기</option>
                 </select>
             </div>
+            <button type="button" id="toggle-answers" onclick="toggleAllAnswers()" hidden>정답 모두 보기</button>
         </div>
         
         <div class="q-list no-scrollbar" id="admin-q-list"></div>
@@ -1406,6 +1415,7 @@
     function renderAdminQuestions() {
         const adminQList = document.getElementById('admin-q-list');
         adminQList.innerHTML = '';
+        updateAnswerToggle();
         
         const savedKeys = Object.keys(customQuestionsMap);
         if (savedKeys.length === 0) {
@@ -1425,21 +1435,50 @@
                     <input type="number" class="space-input" placeholder="칸">
                     <input type="text" class="q-input" placeholder="❓ 문제 입력 (예: 태양계 가장 큰 행성은?)">
                 </div>
-                <input type="text" class="a-input" placeholder="❗ 정답 입력 (비워두면 자유 발표 모드)">
+                <div class="a-wrap">
+                    <input type="text" class="a-input" placeholder="❗ 정답 입력 (비워두면 자유 발표 모드)">
+                    <button type="button" class="a-cover"></button>
+                </div>
                 <div class="q-item-msg"></div>
             </div>
-            <button type="button" class="clay-box clay-btn-action delete-btn" onclick="this.parentElement.remove()">🗑️</button>
+            <button type="button" class="clay-box clay-btn-action delete-btn" onclick="this.parentElement.remove(); updateAnswerToggle()">🗑️</button>
         `;
         // 따옴표가 든 문제도 잘리지 않도록 HTML에 끼워 넣지 않고 값으로 넣는다
         div.querySelector('.space-input').value = spaceNum;
         div.querySelector('.q-input').value = q;
         div.querySelector('.a-input').value = a;
+        // 저장된 정답은 가려 두고, 새로 적는 줄은 가리지 않는다
+        const wrap = div.querySelector('.a-wrap');
+        div.querySelector('.a-input').addEventListener('input', () => coverAnswer(wrap, false));
+        div.querySelector('.a-cover').addEventListener('click', () => coverAnswer(wrap, !wrap.classList.contains('covered')));
+        if (q !== "" && a === "") div.querySelector('.a-input').placeholder = '정답 없음 (자유 발표 문제)';
         adminQList.appendChild(div);
+        coverAnswer(wrap, a !== "");
+    }
+
+    function coverAnswer(wrap, covered) {
+        const hasAnswer = wrap.querySelector('.a-input').value !== "";
+        wrap.classList.toggle('has-answer', hasAnswer);
+        wrap.classList.toggle('covered', hasAnswer && covered);
+        wrap.querySelector('.a-cover').textContent = hasAnswer && covered ? '정답 보기' : '가리기';
+        updateAnswerToggle();
+    }
+
+    function updateAnswerToggle() {
+        const toggle = document.getElementById('toggle-answers');
+        toggle.hidden = !document.querySelector('.a-wrap.has-answer');
+        toggle.textContent = document.querySelector('.a-wrap.covered') ? '정답 모두 보기' : '정답 모두 가리기';
+    }
+
+    function toggleAllAnswers() {
+        const cover = !document.querySelector('.a-wrap.covered');
+        document.querySelectorAll('.a-wrap').forEach(wrap => coverAnswer(wrap, cover));
     }
 
     function clearQuestionFields() {
         if (!confirm('적어 둔 문제를 모두 비울까요?\n[저장]을 눌러야 실제로 지워집니다.')) return;
         document.getElementById('admin-q-list').innerHTML = '';
+        updateAnswerToggle();
         for(let i=1; i<=5; i++) { addQuestionField(i, "", ""); }
     }
 
